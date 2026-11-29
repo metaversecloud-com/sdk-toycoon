@@ -79,6 +79,11 @@ export const Materials = () => {
   // straight away, and that start waits here for the collect to land first (the server only starts an emptied bin).
   // Resolves false if the collect failed.
   const collectsInFlight = useRef<{ [materialId: string]: Promise<boolean> }>({});
+  // Start/Collect/Collect All requests still waiting on the server, and how many have ever begun. A quiet reload only
+  // lands if none were in flight and none began while it loaded, so it can't undo a tap the server hasn't seen yet.
+  const requestsInFlight = useRef(0);
+  const requestsBegun = useRef(0);
+  const lastResyncAt = useRef(0);
   const [statusMessage, setStatusMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [levelUp, setLevelUp] = useState<LevelUpInfo | null>(null);
@@ -142,9 +147,12 @@ export const Materials = () => {
 
   // ----- Live refresh while the Auto-Collector runs -----
   // Quiet reload of game state (the server grants finished units when it loads). Level-ups open the popup.
+  // Sends no page name, so it isn't counted as an app open.
   const refreshQuietly = async () => {
+    const begunBefore = requestsBegun.current;
     try {
       const { data } = await backendAPI.get("/game-state");
+      if (requestsInFlight.current > 0 || requestsBegun.current !== begunBefore) return;
       // autoCollect is cleared so live deliveries don't pile into the "while you were away" card
       setGameState(dispatch, { ...data, autoCollect: null });
       const gained: number[] = data.autoCollect?.levelsGained ?? [];
@@ -185,6 +193,43 @@ export const Materials = () => {
     if (wasAutoActive.current && !autoActive) setTimeout(refreshQuietly, 1200);
     wasAutoActive.current = autoActive;
   }, [autoActive]);
+
+  // ----- Resync with the server -----
+  // The drawer can stay open while this player's bins change somewhere else (another drawer or tab, the
+  // Auto-Collector), so a bin can still show Collect! after it's been collected, and tapping it says "Start … first".
+  // A quiet reload puts the stations right: when the player comes back to the drawer, and after a tap fails.
+  const resync = () => {
+    if (requestsInFlight.current > 0) return;
+    lastResyncAt.current = Date.now();
+    refreshQuietly();
+  };
+  const resyncRef = useRef(resync);
+  resyncRef.current = resync;
+
+  useEffect(() => {
+    if (!hasInteractiveParams) return;
+    const handleReturn = () => {
+      // At most every 3s: focus and visibilitychange often fire together
+      if (document.visibilityState === "hidden" || Date.now() - lastResyncAt.current < 3000) return;
+      resyncRef.current();
+    };
+    window.addEventListener("focus", handleReturn);
+    document.addEventListener("visibilitychange", handleReturn);
+    return () => {
+      window.removeEventListener("focus", handleReturn);
+      document.removeEventListener("visibilitychange", handleReturn);
+    };
+  }, [hasInteractiveParams]);
+
+  const beginRequest = () => {
+    requestsInFlight.current += 1;
+    requestsBegun.current += 1;
+  };
+  // Ends a request; if it failed or the server skipped something, the page reloads quietly once nothing else is pending
+  const endRequest = (needsResync: boolean) => {
+    requestsInFlight.current -= 1;
+    if (needsResync) resync();
+  };
 
   // ----- Welcome-back card: dismiss it, then celebrate a level-up it caused -----
   const handleDismissAway = () => {
@@ -227,6 +272,8 @@ export const Materials = () => {
     setBusy(id, true);
     setStatusMessage("");
     setActionError("");
+    beginRequest();
+    let failed = false;
     try {
       // If this station's collect is still on its way, start once it lands. If it failed, the collect already put the
       // station back to Collect! and showed why, so there's nothing to start.
@@ -239,8 +286,10 @@ export const Materials = () => {
     } catch (error) {
       patchGame(dispatch, { materialTimers: { [name]: previousTimer } });
       setActionError(getErrorText(error as ErrorType));
+      failed = true;
     } finally {
       setBusy(id, false);
+      endRequest(failed);
     }
   };
 
@@ -261,6 +310,8 @@ export const Materials = () => {
     });
     setStatusMessage("");
     setActionError("");
+    beginRequest();
+    let failed = false;
     try {
       const { data } = await backendAPI.post("/collect-material", { materialId: id });
       patchGame(dispatch, { materials: { [id]: data.item } });
@@ -275,8 +326,10 @@ export const Materials = () => {
       });
       setActionError(getErrorText(error as ErrorType));
       finishCollect(false);
+      failed = true;
     } finally {
       delete collectsInFlight.current[id];
+      endRequest(failed);
     }
   };
 
@@ -299,11 +352,15 @@ export const Materials = () => {
     setBusy("all", true);
     setStatusMessage("");
     setActionError("");
+    beginRequest();
+    let needsResync = false;
     try {
       const { data } = await backendAPI.post("/collect-all-materials");
       const collected: { [id: string]: VisitorInventoryItemType } = data.collected;
-      // Anything the server skipped (e.g. collected in another tab) goes back to how it was
+      // Anything the server skipped goes back to how it was for now. It may have been collected somewhere else (another
+      // drawer or tab), so the resync below then shows what the server really has.
       const skipped = previous.filter(({ material }) => !collected[material.id]);
+      needsResync = skipped.length > 0;
       patchGame(dispatch, {
         materials: { ...Object.fromEntries(skipped.map(({ material, item }) => [material.id, item])), ...collected },
         materialTimers: Object.fromEntries(skipped.map(({ material, timer }) => [material.name, timer])),
@@ -320,8 +377,10 @@ export const Materials = () => {
         ...xpPatch(previousXp),
       });
       setActionError(getErrorText(error as ErrorType));
+      needsResync = true;
     } finally {
       setBusy("all", false);
+      endRequest(needsResync);
     }
   };
 

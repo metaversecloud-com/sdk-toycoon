@@ -2,11 +2,12 @@ import { KeyboardEvent, useContext, useEffect, useId, useRef } from "react";
 
 import { Confetti } from "@/components";
 import { GlobalStateContext } from "@/context/GlobalContext";
-import { TOY_RECIPES } from "@shared/constants";
+import { WORLD_OBJECTS } from "@/utils";
+import { BOOSTERS, BOOSTERS_UNLOCK_LEVEL, TOY_RECIPES } from "@shared/constants";
 
 /**
  * Celebrates a level-up (after collecting, crafting, or selling) with confetti: the new level, the bonus Toy Tokens, and
- * what it unlocked.
+ * what it unlocked (reaching BOOSTERS_UNLOCK_LEVEL also announces that boosters are open).
  * A dialog with one action, so focus goes to (and stays on) its button; Escape or the backdrop closes it.
  */
 export const LevelUpModal = ({
@@ -31,6 +32,10 @@ export const LevelUpModal = ({
   const unlockedMaterials = Object.values(ecosystemMaterials || {})
     .filter((material) => levelsGained.includes(material.unlockLevel))
     .map((material) => material.displayName);
+  const unlockedBoosters = Object.values(BOOSTERS)
+    .filter(({ unlockLevel }) => levelsGained.includes(unlockLevel))
+    .map(({ displayName }) => displayName);
+  const boostersJustOpened = levelsGained.includes(BOOSTERS_UNLOCK_LEVEL);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -70,11 +75,20 @@ export const LevelUpModal = ({
             <span aria-hidden="true">🪙 </span>+{bonusTokens} bonus Toy Tokens
           </p>
         )}
-        {(unlockedToys.length > 0 || unlockedMaterials.length > 0) && (
+        {boostersJustOpened && (
+          <div className="tc-levelup__boosters">
+            <p className="tc-panel__title">
+              <span aria-hidden="true">⚡ </span>You unlocked Boosters!
+            </p>
+            <p className="p2">Spend Toy Tokens on them at {WORLD_OBJECTS.boosters} to speed up your workshop.</p>
+          </div>
+        )}
+        {(unlockedToys.length > 0 || unlockedMaterials.length > 0 || unlockedBoosters.length > 0) && (
           <div className="tc-levelup__unlocks">
             <p className="tc-recipe__meta">Now unlocked</p>
             {unlockedToys.length > 0 && <p className="p2">New toys: {unlockedToys.join(", ")}</p>}
             {unlockedMaterials.length > 0 && <p className="p2">New materials: {unlockedMaterials.join(", ")}</p>}
+            {unlockedBoosters.length > 0 && <p className="p2">New boosters: {unlockedBoosters.join(", ")}</p>}
           </div>
         )}
         <button ref={closeButtonRef} type="button" className="tc-cta" onClick={onClose}>

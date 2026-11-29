@@ -522,6 +522,51 @@ button.tc-bubble:focus-visible,
   opacity: 0.7;
 }
 
+/* Boosters card on Start Here, under the four steps: same card look, full width */
+.tc-boosters-card {
+  grid-template-rows: auto auto auto auto;
+}
+
+.tc-boosters-card h3,
+.tc-boosters-card p,
+.tc-levelup__boosters p {
+  margin: 0;
+}
+
+/* A real heading (so it's in the page outline) that looks like the step titles */
+.tc-boosters-card h3 {
+  font-family: inherit;
+}
+
+/* Before the player reaches the boosters' unlock level: grayed out, with a locked button */
+.tc-boosters-card--locked {
+  border-color: #b9b2a6;
+  background: #e6e2db;
+}
+
+.tc-boosters-card--locked .tc-step__art {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.tc-step__go--locked:disabled {
+  border-color: #9c958a;
+  background: #cfc9bf;
+  color: var(--tc-ink);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* "You unlocked Boosters!" on the level-up popup */
+.tc-levelup__boosters {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+}
+
 .tc-panel {
   display: grid;
   justify-items: center;

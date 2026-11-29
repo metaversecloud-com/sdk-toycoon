@@ -10,6 +10,7 @@ export const WORLD_OBJECTS = {
   assembly: "Toy Assembly",
   cashier: "Cashier",
   shop: "Decorations",
+  boosters: "Boosters",
 };
 
 /**

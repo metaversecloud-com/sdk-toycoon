@@ -11,16 +11,24 @@ import { useClaimBooth } from "@/hooks/useClaimBooth";
 
 // utils
 import { getMaterialIcons, WORLD_OBJECTS } from "@/utils";
-import { getCraftedToyItem, TOY_RECIPES } from "@shared/constants";
+import { BOOSTERS_UNLOCK_LEVEL, getBoosterForItem, getCraftedToyItem, TOY_RECIPES } from "@shared/constants";
 
 /**
  * The welcome screen on the Main Scene's "Start Here" asset — the first thing a new player sees.
  * New players learn the loop step by step (each step names the in-world object to walk to) and claim a display.
  * Once they have a display, each step gets a button that teleports them to that step's station.
+ * Below the steps, a Boosters card shows what comes next: grayed out and locked until BOOSTERS_UNLOCK_LEVEL, then it
+ * gets its own Go to button like the steps.
  */
 export const StartHere = () => {
-  const { availableBoothCount = 0, ecosystemMaterials, ecosystemToys, ownsBoothInThisWorld, visitorInventory } =
-    useContext(GlobalStateContext);
+  const {
+    availableBoothCount = 0,
+    ecosystemBoosters,
+    ecosystemMaterials,
+    ecosystemToys,
+    ownsBoothInThisWorld,
+    visitorInventory,
+  } = useContext(GlobalStateContext);
   const { claimBooth, claimResult, isClaiming } = useClaimBooth();
   const resultRef = useRef<HTMLHeadingElement>(null);
   const [hasAbandoned, setHasAbandoned] = useState(false);
@@ -66,6 +74,11 @@ export const StartHere = () => {
     },
   ];
   const hasStarted = (visitorInventory?.xp ?? 0) > 0;
+
+  // Boosters: the Auto-Collector's picture if Lina's item has one
+  const boostersLocked = (visitorInventory?.level ?? 1) < BOOSTERS_UNLOCK_LEVEL;
+  const boosterIcon = Object.values(ecosystemBoosters || {}).find((item) => getBoosterForItem(item)?.id === "auto_collect")
+    ?.icon;
 
   const renderAction = () => {
     if (claimResult === "allBoothsTaken") {
@@ -160,6 +173,33 @@ export const StartHere = () => {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section
+          aria-labelledby="tc-boosters-title"
+          className={`tc-step tc-boosters-card${boostersLocked ? " tc-boosters-card--locked" : ""}`}
+        >
+          <span className="tc-step__art" aria-hidden="true">
+            {boosterIcon ? <img src={boosterIcon} alt="" /> : "⚡"}
+          </span>
+          <h3 id="tc-boosters-title" className="tc-step__title">
+            Boosters
+          </h3>
+          <p className="tc-step__text">
+            Spend Toy Tokens on boosters that speed up your stations, collect materials for you, or finish crafts
+            instantly.
+          </p>
+          {boostersLocked ? (
+            <button type="button" className="tc-step__go tc-step__go--locked" disabled>
+              <span aria-hidden="true">🔒 </span>Unlocks at level {BOOSTERS_UNLOCK_LEVEL}
+            </button>
+          ) : (
+            ownsBoothInThisWorld && (
+              <TeleportButton destination="boosters" className="tc-step__go">
+                Go to {WORLD_OBJECTS.boosters}
+              </TeleportButton>
+            )
+          )}
         </section>
 
         {renderAction()}

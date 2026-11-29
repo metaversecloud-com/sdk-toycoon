@@ -65,7 +65,7 @@ router.post("/sell-toy", handleSellToy);
 router.post("/track-event", handleTrackEvent);
 router.post("/teleport/my-booth", handleTeleportToMyBooth);
 router.post("/teleport/main-scene", handleTeleportToMainScene);
-router.post("/teleport/:station(materials|assembly|cashier|shop)", handleTeleportToStation);
+router.post("/teleport/:station(materials|assembly|cashier|shop|boosters)", handleTeleportToStation);
 router.post("/purchase-booster", handlePurchaseBooster);
 router.post("/activate-booster", handleActivateBooster);
 

@@ -119,6 +119,9 @@ export const BOOSTERS: { [id in BoosterIdType]: BoosterConfigType } = {
   },
 };
 
+// The level the first booster unlocks at (the Start Here card and the level-up popup announce boosters then)
+export const BOOSTERS_UNLOCK_LEVEL = Math.min(...Object.values(BOOSTERS).map(({ unlockLevel }) => unlockLevel));
+
 // Different boosters can run together. Buying is always allowed; activating one that is already running is blocked.
 export const BOOSTER_RULES = { stackDifferentTypes: true, blockActivateWhileActive: true };
 

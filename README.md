@@ -35,11 +35,11 @@ The game is built for classrooms. Timers, material caps, and shelf caps set the 
 2. **Gather materials:** At the **Materials Box**, start a material's timer. When it finishes, press **Collect**. **Collect All** grabs everything that's ready at once.
 3. **Craft toys:** At **Toy Assembly**, spend materials to craft a toy. Crafting goes Craft → Work in Progress → Collect. Only one of each toy can be crafting at a time.
 4. **Sell toys:** At the **Cashier**, sell toys for coins and XP. Players can pick a quantity or use **Sell all**.
-5. **Level up:** XP unlocks new materials, toys, and decorations, and each level-up pays a one-time coin bonus, with confetti.
+5. **Level up:** XP unlocks new materials, toys, and decorations, and each level-up pays a one-time coin bonus, with confetti. Reaching level 2 also announces that boosters are unlocked.
 6. **Spend coins:** Buy **boosters** to speed up the loop, or **decorations** (rugs, awnings, lights, and decoration toys) to customize the display.
 7. **Explore and compete:** Visit classmates' displays to see their stats, earn badges, and climb the world leaderboard on the **Trophy** page.
 
-The **Start Here** screen in the Main Scene walks new players through these steps. Each step has a **Go to…** button that teleports display owners to that station.
+The **Start Here** screen in the Main Scene walks new players through these steps. Each step has a **Go to…** button that teleports display owners to that station. Under the steps, a **Boosters** card is grayed out and locked until level 2, then gets its own **Go to Boosters** button.
 
 ---
 
@@ -226,6 +226,7 @@ World builders must place these assets by hand. The app finds them by unique nam
 | `toycoon_assembly` | Main Scene | Toy Assembly station (opens `/workshop`) |
 | `toycoon_cashier` | Main Scene | Cashier station (opens `/sell`) |
 | `toycoon_decorations` (or the older `toycoon_shop`) | Main Scene | Decorations shop (opens `/decorations`) |
+| `toycoon_boosters` | Main Scene | Boosters station (opens `/boosters`). Name to be confirmed with Lina |
 | `toycoon_booth` | Each display scene | The display's key asset. Exactly one per display scene. Its data object stores who owns the display |
 | `toycoon_sign` | Each display scene | Text sign: "Claim Me!" while open, "<Name>'s Display" once claimed |
 | `toycoon_awning`, `toycoon_lights`, `toycoon_rug` | Each display scene | Web image assets for the awning, lights, and rug spots |
@@ -428,7 +429,7 @@ All routes take the Topia interactive credentials as query parameters.
 | --- | --- | --- |
 | `POST` | `/teleport/my-booth` | Teleport to the player's display |
 | `POST` | `/teleport/main-scene` | Teleport to the Start Here sign |
-| `POST` | `/teleport/:station` | Teleport to `materials`, `assembly`, `cashier`, or `shop` and open its page |
+| `POST` | `/teleport/:station` | Teleport to `materials`, `assembly`, `cashier`, `shop`, or `boosters` and open its page |
 
 ### Analytics
 

@@ -30,6 +30,8 @@ export const STATIONS = {
   assembly: { uniqueNames: ["toycoon_assembly"], path: "/workshop", title: "Toy Assembly" },
   cashier: { uniqueNames: ["toycoon_cashier"], path: "/sell", title: "Cashier" },
   shop: { uniqueNames: ["toycoon_decorations", "toycoon_shop"], path: "/decorations", title: "Decorations" },
+  // TODO: confirm the booster prop's unique name with Lina
+  boosters: { uniqueNames: ["toycoon_boosters"], path: "/boosters", title: "Boosters" },
 } as const;
 
 export type StationType = keyof typeof STATIONS;

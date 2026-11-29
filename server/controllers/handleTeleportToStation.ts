@@ -3,7 +3,7 @@ import { errorHandler, getBaseUrl, getCredentials, getVisitor, teleportVisitorTo
 import { STATIONS, StationType } from "../constants.js";
 
 /**
- * Sends the visitor to one of the Main Scene's stations (Materials Box, Toy Assembly, Cashier, Shop) and opens that
+ * Sends the visitor to one of the Main Scene's stations (Materials Box, Toy Assembly, Cashier, Shop, Boosters) and opens that
  * station's page, so each step on the Start Here sign can take players straight to where they do it
  */
 export const handleTeleportToStation = async (req: Request, res: Response) => {

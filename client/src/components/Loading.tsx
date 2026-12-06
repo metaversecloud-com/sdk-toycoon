@@ -1,3 +1,4 @@
+// The spinner PageContainer shows while a page's first GET /game-state loads
 export const Loading = () => {
   return (
     <div className="grid items-center my-6 w-full">

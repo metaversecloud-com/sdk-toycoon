@@ -57,6 +57,7 @@ export const DEFAULT_MATERIAL: MaterialConfigType = { spawnSeconds: 0, unlockLev
 export const getMaterialConfig = (materialName: string): MaterialConfigType =>
   MATERIALS[toCanonicalMaterialName(materialName)] ?? DEFAULT_MATERIAL;
 
+// Shortcuts for one setting of a named material
 export const getMaterialCap = (name: string) => getMaterialConfig(name).cap;
 export const getMaterialUnlockLevel = (name: string) => getMaterialConfig(name).unlockLevel;
 export const getMaterialSpawnSeconds = (name: string) => getMaterialConfig(name).spawnSeconds;
@@ -64,11 +65,6 @@ export const getMaterialSpawnSeconds = (name: string) => getMaterialConfig(name)
 // XP for collecting one unit of a material that takes this many seconds
 export const getCollectXpForSeconds = (spawnSeconds: number) => getTimeBasedXp(spawnSeconds, XP_PER_SECOND.material);
 
-// XP for collecting one unit of a named material (fixed override if set, otherwise from its timer)
-export const getMaterialCollectXp = (name: string) => {
-  const { collectXp, spawnSeconds } = getMaterialConfig(name);
-  return collectXp ?? getCollectXpForSeconds(spawnSeconds);
-};
 
 /* ---------------------------------------------------------------------------------------------------------
  * SECTION 3: BOOSTERS
@@ -90,7 +86,7 @@ export type BoosterConfigType = {
 };
 
 export const BOOSTERS: { [id in BoosterIdType]: BoosterConfigType } = {
-  // Stations restart and collect on their own for 5 minutes (NOT built yet)
+  // Stations restart and collect on their own for 5 minutes, even while the player is away (settleAutoCollect)
   auto_collect: {
     id: "auto_collect",
     displayName: "Auto-Collector",
@@ -122,8 +118,8 @@ export const BOOSTERS: { [id in BoosterIdType]: BoosterConfigType } = {
 // The level the first booster unlocks at (the Start Here card and the level-up popup announce boosters then)
 export const BOOSTERS_UNLOCK_LEVEL = Math.min(...Object.values(BOOSTERS).map(({ unlockLevel }) => unlockLevel));
 
-// Different boosters can run together. Buying is always allowed; activating one that is already running is blocked.
-export const BOOSTER_RULES = { stackDifferentTypes: true, blockActivateWhileActive: true };
+// Different boosters can run together. Buying is always allowed; activating one that is already running is blocked
+// (handleActivateBooster).
 
 // What is stored in visitorData.activeBoosters[boosterId] while a booster runs
 // What is stored in visitorData.activeBoosters[boosterId] while a booster runs (and until it is fully settled)

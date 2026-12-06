@@ -1,19 +1,11 @@
-//client/src/components/sell/SellCard.tsx
 import { useEffect, useId, useState } from "react";
 
 // types
-import { ToyRecipeType, ToyTypeId } from "@shared/constants";
+import { ToyRecipeType } from "@shared/constants";
 import { InventoryItemType } from "@shared/types/InventoryItems";
 
 // utils
-import { WORLD_OBJECTS } from "@/utils";
-
-// Placeholder toy art until toy items have images
-const PLACEHOLDER_TOY_EMOJI: { [id in ToyTypeId]: string } = {
-  rocking_horse: "🐴",
-  teddy_bear: "🧸",
-  train: "🚂",
-};
+import { PLACEHOLDER_TOY_EMOJI, WORLD_OBJECTS } from "@/utils";
 
 const plural = (count: number, name: string) => `${count} ${name}${count === 1 ? "" : "s"}`;
 

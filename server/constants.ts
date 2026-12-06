@@ -4,6 +4,7 @@ import { VisitorDataObjectType } from "@shared/types/VisitorData.js";
 // Every booth scene must contain exactly one asset with this unique name; its data object holds the BoothData
 export const BOOTH_KEY_UNIQUE_NAME = "toycoon_booth";
 
+// What an unclaimed display's key asset stores (written the first time the display is read, see getBoothData)
 export const getDefaultBoothData = (sceneDropId: string): BoothDataObjectType => ({
   sceneDropId,
   ownerId: null,
@@ -34,6 +35,7 @@ export const STATIONS = {
   boosters: { uniqueNames: ["toycoon_boosters"], path: "/boosters", title: "Boosters" },
 } as const;
 
+// "materials" | "assembly" | "cashier" | "shop" | "boosters": the :station in POST /teleport/:station
 export type StationType = keyof typeof STATIONS;
 
 // Visitors land this many px below the target asset so they don't spawn on top of it

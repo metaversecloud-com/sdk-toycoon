@@ -22,16 +22,22 @@ export const Sell = () => {
     useContext(GlobalStateContext);
 
   const [isLoading, setIsLoading] = useState(true);
+  // The toy whose sale is in flight; one sale at a time, so every card disables while it's set
   const [sellingRecipeId, setSellingRecipeId] = useState<ToyTypeId | null>(null);
+  // Screen-reader announcement of the last sale
   const [statusMessage, setStatusMessage] = useState("");
+  // Shown in the dismissable ActionAlert at the bottom
   const [actionError, setActionError] = useState("");
+  // Opens the LevelUpModal when a sale crosses an XP threshold
   const [levelUp, setLevelUp] = useState<{ level: number; bonusTokens: number; levelsGained: number[] } | null>(null);
+  // Stops state updates from a sale that finishes after the player leaves the page
   const isMounted = useRef(true);
 
   // Lets Topia bust the server's ecosystem inventory cache when new items are uploaded
   const [searchParams] = useSearchParams();
   const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
 
+  // Load game state once Topia's interactive params are ready
   useEffect(() => {
     if (hasInteractiveParams) {
       backendAPI
@@ -49,10 +55,12 @@ export const Sell = () => {
     [],
   );
 
+  // Only toys the player has unlocked get a card
   const level = visitorInventory?.level || 1;
   const toyItems = Object.values(ecosystemToys || {});
   const unlockedRecipes = TOY_RECIPES.filter(({ unlockLevel }) => unlockLevel <= level);
 
+  // Sells `quantity` of one toy, then patches the returned totals into state instead of refetching everything
   const handleSell = async (recipe: ToyRecipeType, quantity: number) => {
     const toyName = recipe.displayName;
     if (sellingRecipeId || !visitorData || !visitorInventory) return;
@@ -81,6 +89,7 @@ export const Sell = () => {
     }
   };
 
+  // The Cashier is locked until the player has claimed a display
   if (!ownsBoothInThisWorld && !isLoading) {
     return (
       <PageContainer isLoading={isLoading}>

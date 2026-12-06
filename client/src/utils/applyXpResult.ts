@@ -2,6 +2,7 @@ import { Dispatch } from "react";
 import { ActionType } from "@/context/types";
 import { patchGame } from "./patchGame";
 
+// What the server returns for an XP grant (AwardXpResultType on the server)
 export type XpResultType = {
   xp: number;
   xpEarned: number;

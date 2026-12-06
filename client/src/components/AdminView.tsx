@@ -19,8 +19,16 @@ import {
   TIMER_SPEED_PRESETS,
 } from "@shared/constants";
 
+/**
+ * Admin-only panel (opened from the gear button PageContainer shows to world admins).
+ * Sets the world's timer speed and runs the destructive cleanup actions; every
+ * destructive action goes through a ConfirmationModal first.
+ */
+
+// Each value is also the route segment: POST /admin/<action>
 type AdminActionType = "clear-booth" | "clear-inactive-booths" | "reset-world" | "reset-leaderboard";
 
+// Text for the confirmation modal of each destructive action
 const ADMIN_ACTIONS: {
   [key in AdminActionType]: { title: string; message: string; confirmLabel: string };
 } = {
@@ -50,6 +58,7 @@ const ADMIN_ACTIONS: {
   },
 };
 
+// Builds the status line shown after an action finishes, e.g. "3 displays cleared."
 const describeResult = (
   action: AdminActionType,
   data: { clearedSceneDropIds?: string[]; failedSceneDropIds?: string[] },
@@ -68,11 +77,15 @@ export const AdminView = () => {
   const dispatch = useContext(GlobalDispatchContext);
   const { boothsFullAlert, targetBooth, timerSpeed = DEFAULT_TIMER_MULTIPLIER } = useContext(GlobalStateContext);
 
+  // The action waiting in the confirmation modal (null = modal closed)
   const [pendingAction, setPendingAction] = useState<AdminActionType | null>(null);
+  // True while any request is running; disables every control
   const [isWorking, setIsWorking] = useState(false);
+  // Read out by the role="status" line at the bottom
   const [resultMessage, setResultMessage] = useState("");
 
-  // A preset's id, or "custom" for a typed-in multiplier
+  // Which radio is picked: a preset's id, or "custom" for a typed-in multiplier.
+  // Starts on whatever speed the world is using now.
   const [speedChoice, setSpeedChoice] = useState<string>(getTimerSpeedPreset(timerSpeed)?.id ?? "custom");
   const [customSpeed, setCustomSpeed] = useState(getTimerSpeedPreset(timerSpeed) ? "" : String(timerSpeed));
   const chosenSpeed =
@@ -99,6 +112,8 @@ export const AdminView = () => {
     }
   };
 
+  // Runs a destructive action (after the modal is confirmed), then reloads game state
+  // so this view reflects the cleared displays
   const runAction = async (action: AdminActionType) => {
     setIsWorking(true);
     setResultMessage("");

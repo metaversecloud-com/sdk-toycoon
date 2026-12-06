@@ -1,6 +1,7 @@
 import { DECOR_IMAGE_COLORS, DECOR_SPOTS, getDecorSlotType, PlacedDecorationsType } from "./decor.js";
 import { TOY_RECIPES } from "./recipes.js";
 
+// Badges are grouped into short-, medium- and long-term goals on the Trophy page
 export type BadgeTermType = "short" | "medium" | "long";
 
 export type BadgeDefinitionType = {
@@ -229,6 +230,7 @@ export const BADGES: (BadgeDefinitionType & { isEarned: (context: BadgeContextTy
   },
 ];
 
+// The Trophy page's heading for each group
 export const BADGE_TERM_LABELS: { [term in BadgeTermType]: string } = {
   short: "Getting started",
   medium: "Rising toymaker",

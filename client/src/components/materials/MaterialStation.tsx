@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 
-import { InventoryItemType } from "@shared/types/InventoryItems";
-import { MaterialBinStateType } from "@shared/utils/getMaterialBinState";
-
 // components
 import { MaterialArt } from "./MaterialArt";
 
-const formatTime = (totalSeconds: number) => {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-};
+// types
+import { InventoryItemType } from "@shared/types/InventoryItems";
+import { MaterialBinStateType } from "@shared/utils/getMaterialBinState";
+
+// utils
+import { formatTime } from "@/utils";
 
 /**
  * One workstation on the Materials floor: art, a labeled crate, and a status bubble that is the station's action —

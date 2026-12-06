@@ -1,4 +1,5 @@
-
+// The metadata fields Lina sets on each ecosystem item in Topia. Values may arrive as strings, so they're converted to
+// numbers when items are read (see structureEcosystemInventoryItem).
 export type MetadataType = {
   displayName?: string;
   type?: "material" | "toy" | "decoration" | "booster";
@@ -10,7 +11,7 @@ export type MetadataType = {
   xpReward?: number | string; // older name for rewardXP
   unlockLevel?: number | string;
   spawnIntervalSeconds?: number | string;
-  stationImageUrl?: string;
-  slot?: string;
-  layerUrl?: string;
+  stationImageUrl?: string; // materials: the station picture on the Materials page
+  slot?: string; // decorations: which display spot it goes on (rug, awning, lights, toy)
+  layerUrl?: string; // decorations: the picture shown on the display spot
 };

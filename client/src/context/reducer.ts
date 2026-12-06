@@ -19,6 +19,7 @@ const mergeAutoCollect = (current?: AutoCollectSummaryType, incoming?: AutoColle
   };
 };
 
+// The app's global state changes, one case per action name in types.ts
 const globalReducer = (state: InitialState, action: ActionType) => {
   const { type, payload } = action;
   switch (type) {

@@ -1,5 +1,6 @@
 import { ReactNode, SyntheticEvent } from "react";
 
+// A collapsible section (a native <details>), from the SDK style kit; onToggle reports when it opens or closes
 export const Accordion = ({
   children,
   onToggle,

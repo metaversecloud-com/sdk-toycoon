@@ -1,5 +1,13 @@
 import { Request, Response } from "express";
-import { errorHandler, getBaseUrl, getCredentials, getVisitor, teleportVisitorToAsset, World } from "@utils/index.js";
+import {
+  errorHandler,
+  getBaseUrl,
+  getCredentials,
+  getVisitor,
+  teleportVisitorToAsset,
+  trackAnalytics,
+  World,
+} from "@utils/index.js";
 import { STATIONS, StationType } from "../constants.js";
 
 /**
@@ -9,7 +17,7 @@ import { STATIONS, StationType } from "../constants.js";
 export const handleTeleportToStation = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { urlSlug } = credentials;
 
     const station = STATIONS[req.params.station as StationType];
     if (!station) throw "Unknown station";
@@ -36,14 +44,7 @@ export const handleTeleportToStation = async (req: Request, res: Response) => {
       visitor,
     });
 
-    visitor
-      .updateDataObject(
-        {},
-        { analytics: [{ analyticName: `teleport-${req.params.station}`, profileId, urlSlug, uniqueKey: profileId }] },
-      )
-      .catch((error: any) =>
-        errorHandler({ error, functionName: "handleTeleportToStation", message: "Error tracking teleport analytics" }),
-      );
+    trackAnalytics({ credentials, events: [{ name: `teleport-${req.params.station}` }], visitor });
 
     return res.json({ success: true });
   } catch (error) {

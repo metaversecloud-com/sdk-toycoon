@@ -19,6 +19,7 @@ import {
   modifyVisitorInventoryItem,
   requireBoothInWorld,
   saveBadgeProgress,
+  trackAnalytics,
 } from "@utils/index.js";
 
 /**
@@ -29,7 +30,7 @@ import {
 export const handleCollectToy = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { profileId } = credentials;
 
     // ----- 1. Check the request -----
     const recipe = getToyRecipeById(req.body?.recipeId as ToyTypeId);
@@ -99,16 +100,15 @@ export const handleCollectToy = async (req: Request, res: Response) => {
     }
 
     // Analytics are best-effort — the toy is already on the shelf
-    const analytics = [
-      { analyticName: "toycoon_toy_crafted", profileId, urlSlug, uniqueKey: profileId },
-      { analyticName: `toysCrafted-${recipe.id}`, profileId, urlSlug, uniqueKey: profileId },
-    ];
-    if (recipe.id === "teddy_bear") {
-      analytics.push({ analyticName: "toycoon_bear_crafted", profileId, urlSlug, uniqueKey: profileId });
-    }
-    visitor
-      .updateDataObject({}, { analytics })
-      .catch((error: any) => errorHandler({ error, functionName: "handleCollectToy", message: "Error tracking analytics" }));
+    trackAnalytics({
+      credentials,
+      events: [
+        { name: "toycoon_toy_crafted" },
+        { name: `toysCrafted-${recipe.id}` },
+        ...(recipe.id === "teddy_bear" ? [{ name: "toycoon_bear_crafted" }] : []),
+      ],
+      visitor,
+    });
 
     saveBadgeProgress({
       credentials,

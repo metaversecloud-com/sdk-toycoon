@@ -14,6 +14,7 @@ import { backendAPI, setErrorMessage, setGameState } from "@/utils";
 // types
 import { LeaderboardResponseType } from "@shared/types/LeaderboardTypes";
 
+// The page's two tabs, in display order
 const TABS = [
   { id: "leaderboard", label: "Leaderboard" },
   { id: "badges", label: "Badges" },
@@ -30,6 +31,7 @@ export const Trophy = () => {
   const { hasInteractiveParams, isAdmin } = useContext(GlobalStateContext);
 
   const [isLoading, setIsLoading] = useState(true);
+  // Tab state, plus a ref per tab button so arrow keys can move focus
   const [activeTab, setActiveTab] = useState<TabId>("leaderboard");
   const [leaderboard, setLeaderboard] = useState<LeaderboardResponseType | null>(null);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(false);
@@ -40,6 +42,7 @@ export const Trophy = () => {
   const [searchParams] = useSearchParams();
   const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
 
+  // Loads (or reloads, after a reset) this world's leaderboard; returns the promise so the page load can wait on it
   const fetchLeaderboard = () => {
     setIsLoadingLeaderboard(true);
     return backendAPI
@@ -49,6 +52,7 @@ export const Trophy = () => {
       .finally(() => setIsLoadingLeaderboard(false));
   };
 
+  // First load: game state (for badges and isAdmin) and the leaderboard, side by side
   useEffect(() => {
     if (hasInteractiveParams) {
       Promise.all([
@@ -62,6 +66,7 @@ export const Trophy = () => {
     }
   }, [hasInteractiveParams]);
 
+  // Admin only: runs after the confirmation modal, then reloads the now-empty leaderboard
   const resetLeaderboard = async () => {
     try {
       await backendAPI.post("/admin/reset-leaderboard");
@@ -96,6 +101,7 @@ export const Trophy = () => {
     tabRefs.current[nextId]?.focus();
   };
 
+  // Leaderboard tab body: a loading line on the first fetch only, then the table and (for admins) the reset button
   const renderLeaderboard = () => {
     if (isLoadingLeaderboard && !leaderboard)
       return (

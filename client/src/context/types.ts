@@ -3,8 +3,12 @@ import { BoothsFullAlertType, TargetBoothType } from "@shared/types/BoothTypes";
 import { InventoryItemType } from "@shared/types/InventoryItems";
 import { PlacedDecorationsType } from "@shared/constants";
 
+// Reducer action names (see reducer.ts)
+// Set once App has read the Topia credentials from the URL, so pages know they can call the API
 export const SET_HAS_INTERACTIVE_PARAMS = "SET_HAS_INTERACTIVE_PARAMS";
+// Replaces the game state with a GET /game-state response
 export const SET_GAME_STATE = "SET_GAME_STATE";
+// Shows (or clears) the page-level error message
 export const SET_ERROR = "SET_ERROR";
 // Merges just the parts of the game state a gameplay action changed (see GamePatchType)
 export const GAME_PATCHED = "GAME_PATCHED";
@@ -33,6 +37,7 @@ export type AutoCollectSummaryType = {
   levelsGained: number[];
 };
 
+// The Topia credentials in the iframe's URL; backendAPI sends them with every request
 export type InteractiveParams = {
   assetId: string;
   displayName: string;
@@ -47,6 +52,7 @@ export type InteractiveParams = {
   visitorId: string;
 };
 
+// The app's global state: mostly the last GET /game-state response, kept current by patches
 export interface InitialState {
   isAdmin?: boolean;
   error?: string;
@@ -71,11 +77,13 @@ export interface InitialState {
   autoCollectAway?: AutoCollectSummaryType;
 }
 
+// A reducer action: its type (one of the names above) and what it carries
 export type ActionType = {
   type: string;
   payload: Partial<InitialState> & { patch?: GamePatchType; autoCollect?: AutoCollectSummaryType | null };
 };
 
+// An error from a request: a thrown string, or an axios error carrying the server's message (read with getErrorText)
 export type ErrorType =
   | string
   | {

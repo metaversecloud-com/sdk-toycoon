@@ -11,6 +11,10 @@ import { ErrorType } from "@/context/types";
 // utils
 import { backendAPI, setErrorMessage, setGameState } from "@/utils";
 
+/**
+ * The iframe page for a booth key asset or the Start Here sign. A booth shows that display (plus the
+ * leaderboard when it's turned on); anything else, like the Start Here sign, shows the how-to-play screen.
+ */
 export const Home = () => {
   const dispatch = useContext(GlobalDispatchContext);
   const { hasInteractiveParams, targetBooth } = useContext(GlobalStateContext);
@@ -21,6 +25,7 @@ export const Home = () => {
   const [searchParams] = useSearchParams();
   const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
 
+  // Load game state once Topia's interactive params are ready. The server works out targetBooth from the clicked asset.
   useEffect(() => {
     if (hasInteractiveParams) {
       backendAPI

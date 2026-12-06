@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import { AxiosError } from "axios";
 import { BOOSTERS, BoosterIdType, getBoosterForItem } from "@shared/constants/index.js";
 import {
   claimActionLock,
@@ -55,7 +54,7 @@ export const handlePurchaseBooster = async (req: Request, res: Response) => {
       throw grantError;
     }
 
-    // ----- 4. Analytics and toast (best effort) -----
+    // ----- 4. Analytics (best effort: the booster is already bought) -----
     visitor
       .updateDataObject(
         {},
@@ -65,7 +64,7 @@ export const handlePurchaseBooster = async (req: Request, res: Response) => {
           ],
         },
       )
-      .catch((error: AxiosError) =>
+      .catch((error: any) =>
         errorHandler({ error, functionName: "handlePurchaseBooster", message: "Error tracking analytics" }),
       );
 

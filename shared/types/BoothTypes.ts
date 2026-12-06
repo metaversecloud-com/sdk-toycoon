@@ -1,5 +1,5 @@
 /**
- * Shared types between client and server for booth ownership and game-state hydration
+ * Shared types between client and server for displays (booths in code), the World data object, and GET /game-state
  */
 
 import { InventoryItemType } from "./InventoryItems.js";
@@ -31,6 +31,7 @@ export interface BoothsFullAlertType {
   turnedAwayCount: number;
 }
 
+// The World data object: this world's display index, alert, and settings
 export interface WorldDataObjectType {
   booths?: BoothIndexType;
   boothsFullAlert?: BoothsFullAlertType | null;
@@ -44,6 +45,7 @@ export interface BoothOwnerStatsType {
   totalXp: number | null;
 }
 
+// The display the visitor clicked to open the app (in GET /game-state), from their point of view
 export interface TargetBoothType {
   sceneDropId: string;
   isClaimed: boolean;
@@ -54,6 +56,7 @@ export interface TargetBoothType {
   ownerStats: BoothOwnerStatsType | null; // only sent for someone else's claimed booth
 }
 
+// GET /game-state: everything a page needs when it opens (see handleGetGameState)
 export interface GameStateResponseType {
   visitorData: VisitorDataObjectType;
   visitorInventory: VisitorInventoryType;
@@ -69,10 +72,12 @@ export interface GameStateResponseType {
   boothsFullAlert: BoothsFullAlertType | null; // only populated for admins
   timerSpeed: number; // this world's timer multiplier (see shared/constants/timerSpeed.ts)
   serverTime: number; // server's Date.now() when this was built, so the client can correct for clock differences
-  ecosystemBoosters: { [itemId: string]: InventoryItemType };
-  autoCollect?: { unitsCollected: number; xpEarned: number; levelsGained: number[] } | null;// Set when an Auto-Collector just granted units on this load (the inventory in this response already includes them)
+  ecosystemBoosters: { [itemId: string]: InventoryItemType }; // every booster item, for the Boosters page
+  // Set when an Auto-Collector just granted units on this load (the inventory in this response already includes them)
+  autoCollect?: { unitsCollected: number; xpEarned: number; levelsGained: number[] } | null;
 }
 
+// POST /claim-booth: what happened, and the visitor's display if they have one now
 export type ClaimBoothResultType = "claimed" | "alreadyOwned" | "allBoothsTaken";
 
 export interface ClaimBoothResponseType {

@@ -1,4 +1,4 @@
-// Booth decor (Phase 3): which items can go on which spot in a booth scene, and how placements are counted.
+// Booth decor: which items can go on which spot in a booth scene, and how placements are counted.
 // Every booth scene has one web-image asset per spot, with the spot's unique name. Placing a decoration swaps that
 // asset's picture; one item per spot.
 
@@ -20,6 +20,7 @@ export const DECOR_SPOTS: { [spot: string]: DecorSlotType } = {
 // spot shows the app's transparent picture of the same size. Amanda picked 80px in a real booth (2026-10-25).
 export const TOY_SPOT_SIZE = 80;
 
+// Each spot's name as players see it ("Nothing is on the Rug spot.")
 export const DECOR_SPOT_LABELS: { [spot: string]: string } = {
   toycoon_awning: "Awning",
   toycoon_lights: "Lights",
@@ -29,6 +30,7 @@ export const DECOR_SPOT_LABELS: { [spot: string]: string } = {
   toycoon_slot3: "Toy 3",
 };
 
+// Section headings on the Decorations page, one per kind of spot
 export const DECOR_SLOT_TYPE_LABELS: { [slotType in DecorSlotType]: string } = {
   awning: "Awnings",
   lights: "Lights",
@@ -51,6 +53,7 @@ const DECOR_UNLOCK_LEVELS: { namePrefix: string; unlockLevel: number }[] = [
   { namePrefix: "Lights", unlockLevel: 3 },
 ];
 
+// e.g. getDecorUnlockLevel("Rug Pink") = 2; anything not listed unlocks at level 1
 export const getDecorUnlockLevel = (itemName: string) =>
   DECOR_UNLOCK_LEVELS.find(({ namePrefix }) => itemName.toLowerCase().startsWith(namePrefix.toLowerCase()))
     ?.unlockLevel ?? 1;
@@ -69,8 +72,9 @@ export const isCraftedToy = (item: { name: string; displayName?: string }) =>
   TOY_RECIPES.some((recipe) => !!getCraftedToyItem(recipe, [item]));
 
 /**
- * Which spots an item can go on. Toys that aren't crafted go on the toy spots. Decorations use their metadata.slot if set ("rug",
- * "awning", "lights", or a spot's unique name), otherwise their name ("Blue Rug" → rug, "Fairy Lights" → lights).
+ * Which kind of spot an item goes on. Toys that aren't crafted go on the toy spots. Decorations use their metadata.slot
+ * if set ("rug", "awning", "lights", or a spot's unique name), otherwise their name ("Blue Rug" → rug, "Fairy Lights" →
+ * lights).
  * null = not a booth decoration.
  */
 export const getDecorSlotType = (item: DecorItemType): DecorSlotType | null => {
@@ -89,9 +93,7 @@ export const getDecorSlotType = (item: DecorItemType): DecorSlotType | null => {
   return null;
 };
 
-export const getSpotsForSlotType = (slotType: DecorSlotType) =>
-  Object.keys(DECOR_SPOTS).filter((spot) => DECOR_SPOTS[spot] === slotType);
-
+// A decoration's price in Toy Tokens: its metadata cost, or DEFAULT_DECOR_COST until one is set
 export const getDecorPrice = (item: DecorItemType) => item.cost || DEFAULT_DECOR_COST;
 
 // Lina's booth pictures for rugs, awnings, and lights (made to fit the booth): booth-<kind>-<color>.png, e.g.
@@ -111,6 +113,7 @@ export const DECOR_EMPTY_IMAGES: { [slotType in DecorSlotType]: string } = {
   toy: `${DECOR_IMAGE_BASE_URL}/toy-empty.png`,
 };
 
+// The empty picture for a spot by its unique name (toycoon_slot2 → toy-empty.png)
 export const getEmptySpotImage = (spot: string) => DECOR_EMPTY_IMAGES[DECOR_SPOTS[spot]];
 
 /**

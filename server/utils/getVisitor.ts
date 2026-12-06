@@ -4,6 +4,10 @@ import { Credentials, VisitorDataObjectType } from "../types/index.js";
 import { DEFAULT_VISITOR_DATA } from "../constants.js";
 import { standardizeError } from "./standardizeError.js";
 
+/**
+ * The visitor as an SDK object, without reading their data object. Visitor.create makes no API call; Visitor.get
+ * (shouldGetVisitorDetails) fetches their details, such as isAdmin. Throws "Not in world" if they've left.
+ */
 export const getVisitorInstance = async (credentials: Credentials, shouldGetVisitorDetails = false) => {
   const { urlSlug, visitorId } = credentials;
   const visitor: VisitorInterface = shouldGetVisitorDetails

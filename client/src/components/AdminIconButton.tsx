@@ -1,3 +1,5 @@
+// The cog in the top corner that opens and closes the admin screen (only shown to world admins, by PageContainer).
+// setShowSettings is called on every click; PageContainer passes a toggle, so the value it receives doesn't matter.
 export const AdminIconButton = ({
   setShowSettings,
   showSettings,

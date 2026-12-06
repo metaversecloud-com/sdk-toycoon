@@ -12,7 +12,7 @@ import { ErrorType } from "@/context/types";
 import { useServerNow } from "@/hooks/useServerNow";
 
 // utils
-import { backendAPI, getErrorText, setErrorMessage, setGameState } from "@/utils";
+import { backendAPI, formatTime, getErrorText, setErrorMessage, setGameState } from "@/utils";
 import { BOOSTERS, BoosterConfigType, BoosterIdType, getActiveBooster, getBoosterForItem } from "@shared/constants";
 
 /**
@@ -27,9 +27,6 @@ const BOOSTER_EMOJI: { [id in BoosterIdType]: string } = {
   material_speed: "⏩",
   instant_craft: "⚡",
 };
-
-const formatTime = (totalSeconds: number) =>
-  `${Math.floor(totalSeconds / 60)}:${(totalSeconds % 60).toString().padStart(2, "0")}`;
 
 // What each booster does, in player words
 const describe = (booster: BoosterConfigType) => {

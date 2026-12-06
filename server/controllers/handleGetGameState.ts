@@ -11,17 +11,22 @@ import {
   getOwnedBoothSceneDropId,
   initializeVisitorData,
   saveBadgeProgress,
+  settleAutoCollect,
   trackAnalytics,
 } from "@utils/index.js";
 import { DroppedAssetInterface } from "@rtsdk/topia";
 import { getTimerMultiplier, MAX_SHOPS_VISITED_TRACKED } from "@shared/constants/index.js";
 import { GameStateResponseType, TargetBoothType } from "@shared/types/BoothTypes.js";
-import { settleAutoCollect } from "@utils/index.js";
 
 /**
- * Resolves the relationship between the visiting player and every booth scene in this world:
- * - does the visitor already own a booth here, and which one?
- * - is the booth they clicked (if any) claimed, and by whom?
+ * Everything a page needs when it opens (GET /game-state), in one request:
+ * - the player's data object and inventory, and every ecosystem item the pages show (materials, toys, decor, boosters,
+ *   badges)
+ * - which display the player owns in this world, and the display they clicked (if any): claimed? by whom? their stats?
+ * - world settings: timer speed, open display count, and (admins only) the all-displays-full alert
+ * Opening the app also settles a running Auto-Collector, marks the player's display as active, counts today as a day
+ * played (and a visit to someone else's display), and sends the open analytics when the page sends its name (?page=).
+ * Optional query flags: forceRefreshBooths (rebuild the display index), forceRefreshInventory (skip the item cache).
  */
 export const handleGetGameState = async (req: Request, res: Response) => {
   try {
@@ -88,7 +93,7 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     // Badge progress: today counts as a day played, and opening someone else's display counts as visiting their shop.
     // Also catches up on any badge already earned (e.g. one just added to the ecosystem). Runs after the reply.
     const badgeUpdate: { [path: string]: boolean } = {};
-    const today = new Date(Date.now()).toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10); // UTC "YYYY-MM-DD"
     if (!visitorData.daysPlayed?.[today]) badgeUpdate[`daysPlayed.${today}`] = true;
     if (
       visitedOwnerId &&

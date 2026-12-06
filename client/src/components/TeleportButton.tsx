@@ -7,6 +7,11 @@ import { ErrorType } from "@/context/types";
 // utils
 import { backendAPI, setErrorMessage } from "@/utils";
 
+/**
+ * Button that asks the server to teleport the player (to their booth, the main scene, or a station).
+ * Shows "Teleporting..." while the request runs; the move itself happens in Topia, not in this iframe.
+ * Each destination maps to a server route: POST /teleport/<destination>.
+ */
 export const TeleportButton = ({
   children,
   className = "btn",

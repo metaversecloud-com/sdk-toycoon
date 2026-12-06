@@ -2,6 +2,7 @@ import { VisitorInterface } from "@rtsdk/topia";
 import { Credentials } from "../types/index.js";
 import { errorHandler } from "./errorHandler.js";
 
+// One analytics event: its name and, optionally, how much to add (default 1)
 export type AnalyticsEventType = { name: string; incrementBy?: number };
 
 /**

@@ -9,12 +9,12 @@ export type InventoryItemType = {
   icon: string;
   description: string;
   sortOrder: number;
-  cost: number;
-  reward: number;
-  xpReward: number;
+  cost: number; // price in Toy Tokens (decorations, boosters)
+  reward: number; // Toy Tokens earned when a toy is sold
+  xpReward: number; // XP for selling a toy or collecting a material
   unlockLevel: number;
-  spawnIntervalSeconds: number;
+  spawnIntervalSeconds: number; // materials: seconds a station takes to make one unit
   stationImageUrl?: string; // materials: the workstation art shown on the Materials page
-  slot?: string;
-  layerUrl?: string;
+  slot?: string; // decorations: the kind of spot ("rug", "awning", "lights") or a spot's unique name
+  layerUrl?: string; // decorations: the picture shown on the display spot
 };

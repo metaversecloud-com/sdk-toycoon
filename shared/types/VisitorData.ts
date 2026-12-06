@@ -6,6 +6,7 @@ import { BoosterActiveStateType } from "../constants/economy.js";
 
 export type InventoryItemCategory = "material" | "toy" | "decoration" | "booster" | "badge";
 
+// One item the player owns (or could own), with its ecosystem details and how many they have
 export type VisitorInventoryItemType = {
   id: string;
   ecosystemItemId: string;
@@ -30,10 +31,11 @@ export type VisitorInventoryItemType = {
   stationImageUrl?: string; // workstation art shown on the Materials page
 
   // Decorations
-  slot?: string; // anchor asset unique name, e.g. "rug"
-  layerUrl?: string; // image swapped onto the anchor
+  slot?: string; // the kind of spot ("rug", "awning", "lights") or a spot's unique name
+  layerUrl?: string; // the picture shown on the display spot
 };
 
+// The player's Topia inventory, grouped by item type (built by getVisitorInventory)
 export type VisitorInventoryType = {
   coins: number; // "Toy Tokens" currency balance
   xp: number; // "Experience Points" inventory item
@@ -55,6 +57,7 @@ export type VisitorInventoryType = {
   };
 };
 
+// The player's data object: progress, counters, timers, and what they've placed (DEFAULT_VISITOR_DATA has every field)
 export type VisitorDataObjectType = {
   totalCoinsEarned: number; // lifetime Toy Tokens earned; only ever increments. Also the "has started playing" sentinel
   totalToysCrafted: number; // all toy types; shown on the leaderboard

@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import { AxiosError } from "axios";
 import { getDecorPrice, getDecorSlotType } from "@shared/constants/index.js";
 import {
   claimActionLock,
@@ -34,6 +33,10 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
     if (!item || !getDecorSlotType(item)) throw "That isn't sold at Decorations.";
 
     const price = getDecorPrice(item);
+    if (visitorInventory.level < item.unlockLevel) throw `${item.displayName} unlocks at level ${item.unlockLevel}.`;
+    if (visitorInventory.coins < price) throw `You need ${price - visitorInventory.coins} more Toy Tokens.`;
+
+    // Sent once the purchase has gone through (best effort): the per-slot count, and which item was bought
     const trackPurchase = () => {
       trackAnalytics({ credentials, events: [{ name: `decorPurchases-${getDecorSlotType(item)}` }], visitor });
       return visitor
@@ -50,12 +53,10 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
             ],
           },
         )
-        .catch((error: AxiosError) =>
+        .catch((error: any) =>
           errorHandler({ error, functionName: "handlePurchaseDecoration", message: "Error tracking analytics" }),
         );
     };
-    if (visitorInventory.level < item.unlockLevel) throw `${item.displayName} unlocks at level ${item.unlockLevel}.`;
-    if (visitorInventory.coins < price) throw `You need ${price - visitorInventory.coins} more Toy Tokens.`;
 
     const isDecorToy = item.type === "toy";
     const decorToyPath = `decorToys.${decorationId}`;
@@ -73,6 +74,7 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
       return res.status(409).json({ success: false, message: "Already buying — try again in a moment." });
     }
 
+    // Decor toys: the count was already written with the lock, so only the payment is left
     if (isDecorToy) {
       let coinsAfter;
       try {
@@ -100,6 +102,7 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
       });
     }
 
+    // Inventory decorations: pay first, then grant the item; if the grant fails, the Toy Tokens are refunded
     const coinsItem = await modifyVisitorInventoryItem({
       credentials,
       visitor,

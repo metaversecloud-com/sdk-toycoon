@@ -1,5 +1,9 @@
 import { KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
+/**
+ * An "Are you sure?" dialog for actions that can't be undone (giving up a display, admin resets). Cancel has focus when
+ * it opens, Tab stays inside it, and Escape or a click outside cancels. Confirm runs handleOnConfirm and closes it.
+ */
 export const ConfirmationModal = ({
   title,
   message,

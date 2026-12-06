@@ -1,5 +1,5 @@
-const formatTime = (totalSeconds: number) =>
-  `${Math.floor(totalSeconds / 60)}:${(totalSeconds % 60).toString().padStart(2, "0")}`;
+// utils
+import { formatTime } from "@/utils";
 
 /**
  * Strip at the top of the Materials page while an Auto-Collector is running.

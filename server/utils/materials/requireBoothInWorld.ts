@@ -4,6 +4,7 @@ import { getBoothIndex } from "../booths/getBoothIndex.js";
 import { getOwnedBoothSceneDropId } from "../booths/getOwnedBoothSceneDropId.js";
 import { standardizeError } from "../standardizeError.js";
 
+// The 403 message, e.g. "Claim a display at the Start Here sign before crafting toys."
 export const getClaimBoothFirstMessage = (action: string) => `Claim a display at the Start Here sign before ${action}.`;
 
 /**

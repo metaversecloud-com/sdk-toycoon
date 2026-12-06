@@ -1,3 +1,9 @@
+/**
+ * Logs an error and, when given a response, replies with { success: false, message, error: { message } }.
+ * Controllers call it in their catch block with req and res; best-effort background work calls it without them, just to
+ * log. Thrown strings are player-facing messages ("Start Wood first."), so they're sent as error.message as-is. In
+ * production the log is one JSON line with the request's query (minus the nonce) and body, for searching the logs.
+ */
 export const errorHandler = ({
   error,
   functionName,

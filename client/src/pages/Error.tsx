@@ -1,3 +1,4 @@
+// Shown for any path the app doesn't have a page for
 export const Error = () => {
   return (
     <div className="w-screen flex flex-col items-center justify-center my-4">

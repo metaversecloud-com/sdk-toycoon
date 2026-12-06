@@ -1,14 +1,23 @@
 import { Request, Response } from "express";
-import { errorHandler, getBaseUrl, getCredentials, getVisitor, teleportVisitorToAsset, World } from "@utils/index.js";
+import {
+  errorHandler,
+  getBaseUrl,
+  getCredentials,
+  getVisitor,
+  teleportVisitorToAsset,
+  trackAnalytics,
+  World,
+} from "@utils/index.js";
 import { MAIN_SCENE_UNIQUE_NAME } from "../constants.js";
 
 /**
- * Return teleport — sends the visitor back to the Main Scene's "Start Here" asset
+ * Return teleport: sends the visitor back to the Main Scene's Start Here sign (toycoon_start) and opens the Start Here
+ * screen in the drawer
  */
 export const handleTeleportToMainScene = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { urlSlug } = credentials;
 
     const world = World.create(urlSlug, { credentials });
     const [{ visitor }, [startAsset]] = await Promise.all([
@@ -26,14 +35,7 @@ export const handleTeleportToMainScene = async (req: Request, res: Response) => 
       visitor,
     });
 
-    visitor
-      .updateDataObject(
-        {},
-        { analytics: [{ analyticName: "teleport-mainScene", profileId, urlSlug, uniqueKey: profileId }] },
-      )
-      .catch((error: any) =>
-        errorHandler({ error, functionName: "handleTeleportToMainScene", message: "Error tracking teleport analytics" }),
-      );
+    trackAnalytics({ credentials, events: [{ name: "teleport-mainScene" }], visitor });
 
     return res.json({ success: true });
   } catch (error) {

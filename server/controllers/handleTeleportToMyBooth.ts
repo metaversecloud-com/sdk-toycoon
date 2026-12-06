@@ -8,10 +8,12 @@ import {
   getOwnedBoothSceneDropId,
   getVisitor,
   teleportVisitorToAsset,
+  trackAnalytics,
 } from "@utils/index.js";
 
 /**
- * 1:1 teleport — sends the visitor straight to the booth they own in this world
+ * Sends the visitor to the display they own in this world and opens its drawer (their decorating view).
+ * 404 if they don't have one here.
  */
 export const handleTeleportToMyBooth = async (req: Request, res: Response) => {
   try {
@@ -42,11 +44,7 @@ export const handleTeleportToMyBooth = async (req: Request, res: Response) => {
       visitor,
     });
 
-    visitor
-      .updateDataObject({}, { analytics: [{ analyticName: "teleport-myBooth", profileId, urlSlug, uniqueKey: profileId }] })
-      .catch((error: any) =>
-        errorHandler({ error, functionName: "handleTeleportToMyBooth", message: "Error tracking teleport analytics" }),
-      );
+    trackAnalytics({ credentials, events: [{ name: "teleport-myBooth" }], visitor });
 
     return res.json({ success: true });
   } catch (error) {

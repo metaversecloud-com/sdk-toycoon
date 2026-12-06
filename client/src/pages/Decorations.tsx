@@ -1,10 +1,14 @@
-// client/src/pages/Decorations.tsx
 import { useContext, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+// components
 import { ActionAlert, ClaimBoothFirst, PageContainer, PlayerStats, ShopItemCard } from "@/components";
+
+// context
 import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
 import { ErrorType } from "@/context/types";
+
+// utils
 import { backendAPI, getErrorText, setErrorMessage, setGameState, WORLD_OBJECTS } from "@/utils";
 import {
   DECOR_SLOT_TYPE_LABELS,
@@ -13,6 +17,8 @@ import {
   getDecorSlotType,
   getOwnedDecorCount,
 } from "@shared/constants";
+
+// types
 import { InventoryItemType } from "@shared/types/InventoryItems";
 
 // The order the shop's sections appear in
@@ -36,10 +42,14 @@ export const Decorations = () => {
   } = useContext(GlobalStateContext);
 
   const [isLoading, setIsLoading] = useState(true);
+  // The item whose purchase is in flight; one purchase at a time
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Screen-reader announcement of the last purchase
   const [statusMessage, setStatusMessage] = useState("");
+  // Shown in the dismissable ActionAlert at the bottom
   const [actionError, setActionError] = useState("");
 
+  // Lets Topia bust the server's ecosystem inventory cache when new items are uploaded
   const [searchParams] = useSearchParams();
   const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
 
@@ -51,6 +61,7 @@ export const Decorations = () => {
     setGameState(dispatch, data);
   };
 
+  // Load game state once Topia's interactive params are ready
   useEffect(() => {
     if (hasInteractiveParams) {
       refresh(true)
@@ -59,6 +70,7 @@ export const Decorations = () => {
     }
   }, [hasInteractiveParams, dispatch]);
 
+  // Runs one purchase (`request`), reloads game state so tokens and owned counts are current, then announces `success`
   const runAction = async (id: string, request: () => Promise<unknown>, success: string) => {
     if (busyId) return;
     setBusyId(id);
@@ -82,6 +94,7 @@ export const Decorations = () => {
     .map((item) => ({ item, slotType: getDecorSlotType(item) }))
     .filter((entry): entry is { item: InventoryItemType; slotType: DecorSlotType } => !!entry.slotType);
 
+  // The shop is locked until the player has claimed a display
   if (!ownsBoothInThisWorld && !isLoading) {
     return (
       <PageContainer isLoading={isLoading}>
@@ -101,6 +114,7 @@ export const Decorations = () => {
 
         <div className="tc-shop">
           {SLOT_TYPE_ORDER.map((slotType) => {
+            // Sections with nothing in them (e.g. no lights uploaded yet) are left out
             const items = catalog.filter((entry) => entry.slotType === slotType).map(({ item }) => item);
             if (!items.length) return null;
             return (
@@ -111,6 +125,7 @@ export const Decorations = () => {
                 <ul className="tc-shop-items">
                   {items.map((item) => {
                     const price = getDecorPrice(item);
+                    // Why the Buy button is disabled (shown on the card), or null when it can be bought
                     const blockedReason =
                       level < item.unlockLevel
                         ? `Level ${item.unlockLevel}`

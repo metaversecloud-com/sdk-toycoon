@@ -7,6 +7,7 @@ import {
   getCredentials,
   getOwnedBoothSceneDropId,
   getVisitor,
+  trackAnalytics,
 } from "@utils/index.js";
 
 /**
@@ -42,11 +43,7 @@ export const handleAbandonBooth = async (req: Request, res: Response) => {
     world
       .updateDataObject({ boothsFullAlert: null })
       .catch((error: any) => errorHandler({ error, functionName: "handleAbandonBooth", message: "Error clearing alert" }));
-    visitor
-      .updateDataObject({}, { analytics: [{ analyticName: "boothsAbandoned", profileId, urlSlug, uniqueKey: profileId }] })
-      .catch((error: any) =>
-        errorHandler({ error, functionName: "handleAbandonBooth", message: "Error tracking analytics" }),
-      );
+    trackAnalytics({ credentials, events: [{ name: "boothsAbandoned" }], visitor });
 
     return res.json({ success: true, abandonedSceneDropId: sceneDropId });
   } catch (error) {

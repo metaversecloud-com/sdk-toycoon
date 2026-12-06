@@ -1,5 +1,6 @@
 import { LeaderboardDataType, LeaderboardEntryType } from "@shared/types/LeaderboardTypes.js";
 
+// One player's leaderboard row before it's stored as "displayName|totalXp|level|totalToysCrafted"
 export interface LeaderboardStatsType {
   displayName: string;
   totalXp: number;

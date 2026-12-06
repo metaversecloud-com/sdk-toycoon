@@ -10,6 +10,7 @@ import { standardizeError } from "./standardizeError.js";
 import { DroppedAsset } from "./topiaInit.js";
 import { trackAnalytics } from "./trackAnalytics.js";
 
+// What awardXp (and awardBonusXp) return; the client applies it with applyXpResult
 export type AwardXpResultType = {
   xp: number; // new XP total
   xpEarned: number;

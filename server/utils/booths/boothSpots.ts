@@ -8,6 +8,7 @@ import { World } from "../topiaInit.js";
 
 const SPOT_NAMES = [...Object.keys(DECOR_SPOTS), SIGN_UNIQUE_NAME];
 
+// A display's spot assets by unique name: toycoon_rug, toycoon_awning, toycoon_lights, toycoon_slot1-3, toycoon_sign
 export type BoothSpotsType = { [spot: string]: DroppedAssetInterface };
 
 /**

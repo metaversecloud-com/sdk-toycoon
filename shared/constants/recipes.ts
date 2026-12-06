@@ -69,7 +69,6 @@ export const TOY_RECIPES: ToyRecipeType[] = [
  * LEVEL-UP REWARDS
  * Toy Tokens paid once when a player reaches a level (economy model, Leveling tab)
  * ------------------------------------------------------------------------------------------------------- */
-// Toy Tokens granted once when a player reaches a level (economy model, Leveling tab)
 export const LEVEL_UP_TOKEN_REWARDS: { [level: number]: number } = {
   2: 10,
   3: 30,
@@ -78,6 +77,7 @@ export const LEVEL_UP_TOKEN_REWARDS: { [level: number]: number } = {
 /* ---------------------------------------------------------------------------------------------------------
  * LOOKUPS
  * ------------------------------------------------------------------------------------------------------- */
+// The recipe for an id from a request ({ recipeId }); undefined if it isn't one
 export const getToyRecipeById = (id: ToyTypeId) => TOY_RECIPES.find((recipe) => recipe.id === id);
 
 // XP for collecting a finished toy: the recipe's own craftXp if set, otherwise based on its craft time.
@@ -94,6 +94,7 @@ export const getToyRecipeForItem = (itemName: string) => {
   return TOY_RECIPES.find((recipe) => normalized.includes(recipe.displayName.toLowerCase()));
 };
 
+// The recipes a player at this level can craft
 export const getUnlockedRecipes = (level: number) => TOY_RECIPES.filter((recipe) => recipe.unlockLevel <= level);
 
 /* ---------------------------------------------------------------------------------------------------------
@@ -111,6 +112,7 @@ export const getMissingMaterials = (
       .filter(([, short]) => short > 0),
   );
 
+// true when the player has every material the recipe needs
 export const canCraft = (recipe: ToyRecipeType, ownedByName: { [materialName: string]: number }) =>
   Object.keys(getMissingMaterials(recipe, ownedByName)).length === 0;
 

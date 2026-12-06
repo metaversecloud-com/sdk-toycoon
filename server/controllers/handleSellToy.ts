@@ -17,8 +17,9 @@ import { CURRENCY_ITEM_NAME } from "../constants.js";
 
 /**
  * Sells crafted toys ({ recipeId, quantity = 1 }) at a fixed price each in Toy Tokens + XP (item metadata
- * rewardTokens / rewardXP, falling back to the recipe). quantity can be anything from 1 up to how many the player has. Crossing an XP threshold levels the player up: each level gained pays its Toy Token
- * bonus and updates their booth's level, which unlocks that level's materials and toys everywhere.
+ * rewardTokens / rewardXP, falling back to the recipe). quantity can be anything from 1 up to how many the player has.
+ * Crossing an XP threshold levels the player up: each level gained pays its Toy Token bonus and updates their booth's
+ * level, which unlocks that level's materials and toys everywhere.
  * Steps run in order (take toy → pay tokens → pay XP); if one fails, the earlier ones are undone.
  */
 export const handleSellToy = async (req: Request, res: Response) => {
@@ -86,6 +87,7 @@ export const handleSellToy = async (req: Request, res: Response) => {
 
     const totalCoinsEarned = (visitorData.totalCoinsEarned || 0) + tokensEarned + levelUpTokens;
     const totalToysSold = (visitorData.totalToysSold || 0) + quantity;
+    // Lifetime totals (for badges) and the sale analytics go in one write
     const analytics: { analyticName: string; profileId: string; urlSlug: string; uniqueKey: string; incrementBy?: number }[] = [
       { analyticName: "toycoon_toy_sold", profileId, urlSlug, uniqueKey: profileId },
       { analyticName: `toysSold-${recipe.id}`, profileId, urlSlug, uniqueKey: profileId, incrementBy: quantity },

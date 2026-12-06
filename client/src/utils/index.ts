@@ -5,3 +5,5 @@ export * from "./setGameState.js";
 export * from "./worldObjects.js";
 export * from "./applyXpResult.js";
 export * from "./getErrorText.js";
+export * from "./toyArt.js";
+export * from "./formatTime.js";

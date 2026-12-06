@@ -1,3 +1,4 @@
+// idle = not started, generating = timer running, ready = waiting to be collected
 export type MaterialBinStateType = "idle" | "generating" | "ready";
 
 /**

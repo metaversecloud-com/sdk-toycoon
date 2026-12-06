@@ -4,16 +4,12 @@ import { useId } from "react";
 import { MaterialArt } from "@/components";
 
 // types
-import { ToyRecipeType, ToyTypeId } from "@shared/constants";
+import { ToyRecipeType } from "@shared/constants";
 import { InventoryItemType } from "@shared/types/InventoryItems";
 import { MaterialBinStateType } from "@shared/utils/getMaterialBinState";
 
-// Placeholder toy art until toy items have images
-const PLACEHOLDER_TOY_EMOJI: { [id in ToyTypeId]: string } = {
-  rocking_horse: "🐴",
-  teddy_bear: "🧸",
-  train: "🚂",
-};
+// utils
+import { formatTime, PLACEHOLDER_TOY_EMOJI } from "@/utils";
 
 // The brief's three visible workstation states, driven by the craft timer
 const ASSEMBLY_STAGES: { state: MaterialBinStateType; label: string }[] = [
@@ -21,9 +17,6 @@ const ASSEMBLY_STAGES: { state: MaterialBinStateType; label: string }[] = [
   { state: "generating", label: "Work in Progress" },
   { state: "ready", label: "Completed" },
 ];
-
-const formatTime = (totalSeconds: number) =>
-  `${Math.floor(totalSeconds / 60)}:${(totalSeconds % 60).toString().padStart(2, "0")}`;
 
 /**
  * One toy's workbench: materials (have/need), shelf space, and the craft timer.
@@ -42,16 +35,20 @@ export const RecipeCard = ({
   secondsRemaining,
   toyItem,
 }: {
+  // Why Craft is disabled (missing materials, shelf full, etc.), or null when the player can craft
   blockedReason: string | null;
   craftState: MaterialBinStateType;
   isDisabled: boolean;
+  // How many of each material the player holds
   materialCounts: { [materialName: string]: number };
   // The in-game icon for each material (same art as the Materials Box)
   materialIcons: { [materialName: string]: string };
   onCollect: () => void;
   onCraft: () => void;
+  // Crafted copies of this toy in the player's inventory (for the shelf-space line)
   ownedToyCount: number;
   recipe: ToyRecipeType;
+  // Seconds left on the craft timer; only meaningful while generating
   secondsRemaining: number;
   // The one item this recipe crafts (e.g. Brown Teddy Bear); undefined if it isn't in the ecosystem yet
   toyItem?: InventoryItemType;
@@ -62,6 +59,7 @@ export const RecipeCard = ({
   const percentDone = Math.round(((recipe.craftSeconds - secondsRemaining) / recipe.craftSeconds) * 100);
   const isCrafting = craftState !== "idle";
 
+  // The card's bottom area, by craft state: Collect button, countdown bar, or Craft button
   const renderAction = () => {
     if (craftState === "ready") {
       return (

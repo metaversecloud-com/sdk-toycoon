@@ -10,19 +10,19 @@ const config: Config = {
   restoreMocks: true,
 
   moduleNameMapper: {
-    // 🔒 Force all imports of the SDK to our mock file
+    // Every import of the Topia SDK uses the mock
     "^@rtsdk/topia$": "<rootDir>/mocks/@rtsdk/topia.ts",
     "^@rtsdk/topia/(.*)$": "<rootDir>/mocks/@rtsdk/topia.ts",
 
-    // 🔗 Map @shared/* to the shared workspace (strip .js extension for ts-jest)
+    // @shared/* is the shared folder (the .js extension is dropped for ts-jest)
     "^@shared/(.*)\\.js$": "<rootDir>/../shared/$1",
     "^@shared/(.*)$": "<rootDir>/../shared/$1",
 
-    // 🔗 Map @utils/* to the utils directory
+    // @utils/* is server/utils
     "^@utils/(.*)\\.js$": "<rootDir>/utils/$1",
     "^@utils/(.*)$": "<rootDir>/utils/$1",
 
-    // ✅ Only strip `.js` from *relative* imports, so your runtime-friendly
+    // Relative imports are written with .js for Node's ES modules; ts-jest needs them without it
     "^(\\.{1,2}/.*)\\.js$": "$1",
   },
 };

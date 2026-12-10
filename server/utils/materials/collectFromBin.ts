@@ -1,4 +1,4 @@
-import { VisitorInterface } from "@rtsdk/topia";
+import { AnalyticType, VisitorInterface } from "@rtsdk/topia";
 import { Credentials, InventoryItemType, VisitorDataObjectType, VisitorInventoryItemType } from "../../types/index.js";
 import { claimActionLock } from "../claimActionLock.js";
 import { errorHandler } from "../errorHandler.js";
@@ -12,9 +12,12 @@ import { standardizeError } from "../standardizeError.js";
  * unit isn't lost.
  * alongsideGrant (e.g. the collect's XP) runs at the same time as the grant, once the lock is held, so it doesn't add
  * another round trip. It must not throw (awardBonusXp doesn't).
+ * alsoWrite and analytics (e.g. the collect counter and its events) go in the lock's write, so they cost nothing extra.
  */
 export const collectFromBin = async <T = undefined>({
   alongsideGrant,
+  alsoWrite = {},
+  analytics = [],
   credentials,
   generationStartedAt,
   material,
@@ -22,6 +25,8 @@ export const collectFromBin = async <T = undefined>({
   visitorData,
 }: {
   alongsideGrant?: () => Promise<T>;
+  alsoWrite?: object;
+  analytics?: AnalyticType[];
   credentials: Credentials;
   generationStartedAt: number;
   material: InventoryItemType;
@@ -33,7 +38,8 @@ export const collectFromBin = async <T = undefined>({
 
     const claimed = await claimActionLock({
       action: `collect_${material.name}`,
-      alsoWrite: { [timerPath]: null },
+      alsoWrite: { [timerPath]: null, ...alsoWrite },
+      analytics,
       profileId: credentials.profileId,
       visitor,
       visitorData,

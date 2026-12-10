@@ -66,6 +66,9 @@ export const handleActivateBooster = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: `activate_${booster.id}`,
       alsoWrite: { [activePath]: state },
+      analytics: [
+        { analyticName: "toycoon_booster_activated", profileId, urlSlug, uniqueKey: `${profileId}_${booster.id}` },
+      ],
       profileId,
       visitor,
       visitorData,
@@ -82,20 +85,6 @@ export const handleActivateBooster = async (req: Request, res: Response) => {
         .catch((error: any) => errorHandler({ error, functionName: "handleActivateBooster", message: "Error clearing timer" }));
       throw useError;
     }
-
-    // ----- 4. Analytics (best effort: the booster is already active) -----
-    visitor
-      .updateDataObject(
-        {},
-        {
-          analytics: [
-            { analyticName: "toycoon_booster_activated", profileId, urlSlug, uniqueKey: `${profileId}_${booster.id}` },
-          ],
-        },
-      )
-      .catch((error: any) =>
-        errorHandler({ error, functionName: "handleActivateBooster", message: "Error tracking analytics" }),
-      );
 
     return res.json({ success: true, boosterId: booster.id, state, booster: boosterItem });
   } catch (error) {

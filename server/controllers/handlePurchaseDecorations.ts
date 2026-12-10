@@ -7,7 +7,7 @@ import {
   getInventoryItems,
   initializeVisitorData,
   modifyVisitorInventoryItem,
-  trackAnalytics,
+  toAnalytics,
 } from "@utils/index.js";
 import { CURRENCY_ITEM_NAME } from "../constants.js";
 
@@ -36,36 +36,19 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
     if (visitorInventory.level < item.unlockLevel) throw `${item.displayName} unlocks at level ${item.unlockLevel}.`;
     if (visitorInventory.coins < price) throw `You need ${price - visitorInventory.coins} more Toy Tokens.`;
 
-    // Sent once the purchase has gone through (best effort): the per-slot count, and which item was bought
-    const trackPurchase = () => {
-      trackAnalytics({ credentials, events: [{ name: `decorPurchases-${getDecorSlotType(item)}` }], visitor });
-      return visitor
-        .updateDataObject(
-          {},
-          {
-            analytics: [
-              {
-                analyticName: "toycoon_decor_purchased",
-                profileId,
-                urlSlug,
-                uniqueKey: `${profileId}_${decorationId}`,
-              },
-            ],
-          },
-        )
-        .catch((error: any) =>
-          errorHandler({ error, functionName: "handlePurchaseDecoration", message: "Error tracking analytics" }),
-        );
-    };
-
     const isDecorToy = item.type === "toy";
     const decorToyPath = `decorToys.${decorationId}`;
     const decorToysBefore = visitorData.decorToys?.[decorationId] ?? 0;
 
-    // One purchase at a time, so a double-tap can't spend twice. A decor toy's new count is written with the lock.
+    // One purchase at a time, so a double-tap can't spend twice. A decor toy's new count and the purchase analytics
+    // (the per-slot count, and which item was bought) are written with the lock.
     const claimed = await claimActionLock({
       action: "buy",
       alsoWrite: isDecorToy ? { [decorToyPath]: decorToysBefore + 1 } : {},
+      analytics: [
+        ...toAnalytics(credentials, [{ name: `decorPurchases-${getDecorSlotType(item)}` }]),
+        { analyticName: "toycoon_decor_purchased", profileId, urlSlug, uniqueKey: `${profileId}_${decorationId}` },
+      ],
       profileId,
       visitor,
       visitorData,
@@ -93,7 +76,6 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
           );
         throw payError;
       }
-      trackPurchase();
       return res.json({
         success: true,
         decorToy: { itemId: decorationId, quantity: decorToysBefore + 1 },
@@ -121,7 +103,6 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
       throw grantError;
     }
 
-    trackPurchase();
     return res.json({ success: true, item: boughtItem, coins: coinsItem.quantity, price });
   } catch (error) {
     return errorHandler({

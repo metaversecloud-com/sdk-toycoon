@@ -3,7 +3,7 @@ import {
   errorHandler,
   getBaseUrl,
   getCredentials,
-  getVisitor,
+  getVisitorInstance,
   teleportVisitorToAsset,
   trackAnalytics,
   World,
@@ -20,8 +20,9 @@ export const handleTeleportToMainScene = async (req: Request, res: Response) => 
     const { urlSlug } = credentials;
 
     const world = World.create(urlSlug, { credentials });
-    const [{ visitor }, [startAsset]] = await Promise.all([
-      getVisitor(credentials),
+    // Teleporting doesn't need the visitor's data object, so the visitor costs no request
+    const [visitor, [startAsset]] = await Promise.all([
+      getVisitorInstance(credentials),
       world.fetchDroppedAssetsWithUniqueName({ uniqueName: MAIN_SCENE_UNIQUE_NAME }),
     ]);
 

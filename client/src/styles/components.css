@@ -39,7 +39,7 @@ html {
   min-height: 100%;
   color: var(--tc-ink);
   background:
-    linear-gradient(to bottom, var(--tc-wall) 0, var(--tc-wall-shade) 166px, transparent 166px),
+    /* linear-gradient(to bottom, var(--tc-wall) 0, var(--tc-wall-shade) 156px, transparent 156px), */
     repeating-linear-gradient(
       90deg,
       var(--tc-floor-1) 0,
@@ -68,7 +68,7 @@ body {
   display: grid;
   justify-items: center;
   gap: 12px;
-  padding: 16px 12px 8px;
+  padding: 8px 0;
 }
 
 .tc-sign {
@@ -76,13 +76,12 @@ body {
   padding: 8px 28px;
   border-radius: 12px;
   border: 3px solid var(--tc-wood-dark);
-  background: linear-gradient(var(--tc-wood-light), var(--tc-wood));
-  color: var(--tc-cream);
+  background: linear-gradient(var(--tc-cream), var(--tc-cream-edge));
+  color: var(--tc-wood);
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 678;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  text-shadow: 0 2px 0 var(--tc-wood-dark);
   box-shadow: var(--tc-shadow);
 }
 
@@ -90,13 +89,14 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
-  padding: 6px 14px;
-  border-radius: 999px;
+  margin: 6px auto;
+  padding: 6px 18px;
+  border-radius: 80px;
   border: 2px solid var(--tc-cream-edge);
   background: var(--tc-cream);
   font-weight: 700;
   box-shadow: var(--tc-shadow-soft);
+  text-align: center;
 }
 
 /* Stations: a staggered two-column floor, so any number of materials fits without hand-placed positions */
@@ -106,7 +106,7 @@ body {
   column-gap: 12px;
   row-gap: 8px;
   margin: 0;
-  padding: 24px 12px 32px;
+  padding: 20px 12px;
   list-style: none;
 }
 
@@ -119,6 +119,7 @@ body {
   display: grid;
   justify-items: center;
   padding-top: 44px; /* room for the status bubble */
+  height: 160px;
 }
 
 .tc-station--locked .tc-station__art,
@@ -420,13 +421,13 @@ button.tc-bubble:focus-visible,
 .tc-welcome {
   display: grid;
   gap: 16px;
-  padding: 28px 12px 20px;
+  padding: 12px 0 20px;
 }
 
 .tc-section-title {
   margin: 0 0 8px;
   color: var(--tc-cream);
-  font-size: 1.2rem; /* large-text size, so cream on the wood floor meets WCAG AA (3:1) */
+  font-size: 1.4rem; /* large-text size, so cream on the wood floor meets WCAG AA (3:1) */
   font-weight: 800;
   text-align: center;
   text-shadow: 0 2px 0 var(--tc-wood-dark);
@@ -665,7 +666,7 @@ button.tc-bubble:focus-visible,
   display: grid;
   gap: 14px;
   margin: 0;
-  padding: 24px 12px 16px;
+  padding: 20px 0;
   list-style: none;
 }
 
@@ -752,7 +753,6 @@ button.tc-bubble:focus-visible,
   margin: 0;
   color: var(--tc-ink-soft);
   font-size: 0.85rem;
-  text-align: center;
 }
 
 /* Loose Parts → Work in Progress → Completed */
@@ -972,7 +972,7 @@ button.tc-bubble:focus-visible,
 }
 
 .tc-sell-card .tc-recipe__blocked {
-  font-size: 0.8rem;
+  font-size: 0.7rem;
 }
 
 .tc-qty__controls {
@@ -1368,7 +1368,7 @@ button.tc-bubble:focus-visible,
 
 .tc-badge-case__title {
   margin: 0 0 8px;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 800;
 }
 
@@ -1572,7 +1572,7 @@ button.tc-bubble:focus-visible,
 .tc-shop {
   display: grid;
   gap: 18px;
-  padding: 20px 12px 16px;
+  padding: 20px 0;
 }
 
 /* Items for sale: two per row */

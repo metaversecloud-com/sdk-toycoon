@@ -7,7 +7,7 @@ import { toCanonicalMaterialName } from "./materialNames.js";
  *   - Toy sell tokens / sell XP / craft time / shelf cap ..... shared/constants/recipes.ts (TOY_RECIPES)
  *   - Level XP thresholds (100, 1000) ........................ shared/levels.ts
  *   - Level-up token bonuses (10, 30) ........................ shared/constants/recipes.ts
- *   - Decoration prices ...................................... Lina's ecosystem metadata (cost)
+ *   - Decoration prices ...................................... ecosystem item metadata (cost)
  * ======================================================================================================== */
 
 /* ---------------------------------------------------------------------------------------------------------
@@ -71,13 +71,13 @@ export const getCollectXpForSeconds = (spawnSeconds: number) => getTimeBasedXp(s
  * One-time use. Flow: BUY with Toy Tokens (adds one to the player's inventory) -> ACTIVATE (starts a timer
  * stored in visitor data) -> it expires. Boosters are NOT decorations: they are their own world prop.
  * Prices are about 1.2-1.5x the tokens a booster realistically earns; retune after a playtest.
- * Each booster matches a Lina ecosystem item by NAME (type "booster"). See getBoosterForItem below.
+ * Each booster matches an ecosystem item by NAME (type "booster"). See getBoosterForItem below.
  * ------------------------------------------------------------------------------------------------------- */
 export type BoosterIdType = "auto_collect" | "material_speed" | "instant_craft";
 
 export type BoosterConfigType = {
   id: BoosterIdType;
-  displayName: string; // shown to players AND used to match Lina's ecosystem item name
+  displayName: string; // shown to players AND used to match the ecosystem item name
   cost: number; // Toy Tokens per purchase (this file is the source of truth, not item metadata)
   unlockLevel: number; // player level needed to buy it
   durationSeconds: number; // how long it stays active after activation

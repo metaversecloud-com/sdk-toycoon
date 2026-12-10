@@ -1,4 +1,4 @@
-import { VisitorInterface } from "@rtsdk/topia";
+import { AnalyticType, VisitorInterface } from "@rtsdk/topia";
 import { LEVEL_UP_TOKEN_REWARDS } from "@shared/constants/index.js";
 import { getLevelFromXp } from "@shared/levels.js";
 import { Credentials, VisitorDataObjectType } from "../types/index.js";
@@ -8,7 +8,7 @@ import { modifyVisitorInventoryItem } from "./inventory/modifyVisitorInventoryIt
 import { updateLeaderboardEntry } from "./leaderboard/updateLeaderboardEntry.js";
 import { standardizeError } from "./standardizeError.js";
 import { DroppedAsset } from "./topiaInit.js";
-import { trackAnalytics } from "./trackAnalytics.js";
+import { toAnalytics } from "./trackAnalytics.js";
 
 // What awardXp (and awardBonusXp) return; the client applies it with applyXpResult
 export type AwardXpResultType = {
@@ -20,12 +20,25 @@ export type AwardXpResultType = {
   tokens: number | null; // new Toy Token balance if a bonus was paid, otherwise null (unchanged)
 };
 
+// The analytics for reaching new levels: one toycoon_level_up plus a levelUps-<level> per level gained
+export const getLevelUpAnalytics = (credentials: Credentials, levelsGained: number[]): AnalyticType[] => {
+  const { profileId, urlSlug } = credentials;
+  return [
+    { analyticName: "toycoon_level_up", profileId, urlSlug, uniqueKey: profileId },
+    ...toAnalytics(
+      credentials,
+      levelsGained.map((newLevel) => ({ name: `levelUps-${newLevel}` })),
+    ),
+  ];
+};
+
 /**
  * Grants XP (collecting materials, finishing a toy, selling) and handles any level-up it causes: each level gained pays
  * its Toy Token bonus, the owner's booth shows the new level, and a toast celebrates it. Also refreshes the leaderboard.
  * The level before is worked out from the XP total *after* the grant, so two grants landing at once can't both pay the
  * same level's bonus. Everything after the XP grant is best-effort.
- * Pass saveLevelUpStats: false when the caller writes totalCoinsEarned and the level-up analytic itself (selling does).
+ * Pass saveLevelUpStats: false when the caller writes totalCoinsEarned and the level-up analytics (getLevelUpAnalytics)
+ * in its own write (selling does).
  */
 export const awardXp = async ({
   amount,
@@ -68,14 +81,15 @@ export const awardXp = async ({
     }
 
     if (levelsGained.length) {
-      trackAnalytics({ credentials, events: levelsGained.map((newLevel) => ({ name: `levelUps-${newLevel}` })), visitor });
       if (saveLevelUpStats) {
-        await visitor
-          .updateDataObject(
-            { totalCoinsEarned: (visitorData.totalCoinsEarned || 0) + levelUpTokens },
-            { analytics: [{ analyticName: "toycoon_level_up", profileId, urlSlug, uniqueKey: profileId }] },
-          )
-          .catch((error: any) => errorHandler({ error, functionName: "awardXp", message: "Error saving level-up stats" }));
+        // One write: the bonus is added atomically (so two grants landing together can't lose either) and carries
+        // the level-up analytics
+        const analytics = getLevelUpAnalytics(credentials, levelsGained);
+        await (
+          levelUpTokens
+            ? visitor.incrementDataObjectValue("totalCoinsEarned", levelUpTokens, { analytics })
+            : visitor.updateDataObject({}, { analytics })
+        ).catch((error: any) => errorHandler({ error, functionName: "awardXp", message: "Error saving level-up stats" }));
       }
 
       // The booth shows its owner's level to visitors

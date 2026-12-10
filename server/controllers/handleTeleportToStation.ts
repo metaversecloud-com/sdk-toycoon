@@ -3,7 +3,7 @@ import {
   errorHandler,
   getBaseUrl,
   getCredentials,
-  getVisitor,
+  getVisitorInstance,
   teleportVisitorToAsset,
   trackAnalytics,
   World,
@@ -31,7 +31,8 @@ export const handleTeleportToStation = async (req: Request, res: Response) => {
       }
       return undefined;
     };
-    const [{ visitor }, stationAsset] = await Promise.all([getVisitor(credentials), findStationAsset()]);
+    // Teleporting doesn't need the visitor's data object, so the visitor costs no request
+    const [visitor, stationAsset] = await Promise.all([getVisitorInstance(credentials), findStationAsset()]);
 
     if (!stationAsset) throw `No "${station.uniqueNames.join('" or "')}" asset found in this world.`;
 

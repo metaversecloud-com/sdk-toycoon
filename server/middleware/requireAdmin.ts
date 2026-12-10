@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { errorHandler, getCredentials, getVisitor } from "@utils/index.js";
+import { errorHandler, getCredentials, getVisitorInstance } from "@utils/index.js";
 
 /**
  * Gates admin routes: admin status comes from Topia (Visitor.get), never from anything the client sends
@@ -7,7 +7,8 @@ import { errorHandler, getCredentials, getVisitor } from "@utils/index.js";
 export const requireAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const credentials = getCredentials(req.query);
-    const { visitor } = await getVisitor(credentials, true);
+    // Visitor.get only: the admin check doesn't need the visitor's data object
+    const visitor = await getVisitorInstance(credentials, true);
 
     if (!visitor.isAdmin) {
       return res.status(403).json({ success: false, message: "Only world admins can do that." });

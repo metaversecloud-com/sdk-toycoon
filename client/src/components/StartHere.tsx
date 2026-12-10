@@ -75,7 +75,7 @@ export const StartHere = () => {
   ];
   const hasStarted = (visitorInventory?.xp ?? 0) > 0;
 
-  // Boosters: the Auto-Collector's picture if Lina's item has one
+  // Boosters: the Auto-Collector's picture if its ecosystem item has one
   const boostersLocked = (visitorInventory?.level ?? 1) < BOOSTERS_UNLOCK_LEVEL;
   const boosterIcon = Object.values(ecosystemBoosters || {}).find((item) => getBoosterForItem(item)?.id === "auto_collect")
     ?.icon;

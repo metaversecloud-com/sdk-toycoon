@@ -23,7 +23,7 @@ import {
   initializeVisitorData,
   modifyVisitorInventoryItem,
   requireBoothInWorld,
-  trackAnalytics,
+  toAnalytics,
 } from "@utils/index.js";
 import { VisitorInventoryItemType } from "../types/index.js";
 
@@ -92,6 +92,7 @@ export const handleCraftToy = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: `craft_${recipe.id}`,
       alsoWrite: { [timerPath]: craftStartedAt, ...instantCraftUpdate },
+      analytics: toAnalytics(credentials, [{ name: `craftStarts-${recipe.id}` }]),
       profileId,
       visitor,
       visitorData,
@@ -118,8 +119,6 @@ export const handleCraftToy = async (req: Request, res: Response) => {
         .catch((error: any) => errorHandler({ error, functionName: "handleCraftToy", message: "Error clearing craft timer" }));
       throw craftError;
     }
-
-    trackAnalytics({ credentials, events: [{ name: `craftStarts-${recipe.id}` }], visitor });
 
     return res.json({
       success: true,

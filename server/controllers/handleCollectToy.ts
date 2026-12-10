@@ -10,6 +10,7 @@ import {
 import { getMaterialBinState } from "@shared/utils/getMaterialBinState.js";
 import {
   awardBonusXp,
+  awardEarnedBadges,
   claimActionLock,
   errorHandler,
   getBoothIndex,
@@ -18,8 +19,7 @@ import {
   initializeVisitorData,
   modifyVisitorInventoryItem,
   requireBoothInWorld,
-  saveBadgeProgress,
-  trackAnalytics,
+  toAnalytics,
 } from "@utils/index.js";
 
 /**
@@ -63,6 +63,11 @@ export const handleCollectToy = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: `collect_toy_${recipe.id}`,
       alsoWrite: { [timerPath]: null, totalToysCrafted, [typePath]: previousTypeCount + 1, recentCraftTimes },
+      analytics: toAnalytics(credentials, [
+        { name: "toycoon_toy_crafted" },
+        { name: `toysCrafted-${recipe.id}` },
+        ...(recipe.id === "teddy_bear" ? [{ name: "toycoon_bear_crafted" }] : []),
+      ]),
       profileId,
       visitor,
       visitorData,
@@ -99,21 +104,10 @@ export const handleCollectToy = async (req: Request, res: Response) => {
       throw grantError;
     }
 
-    // Analytics are best-effort — the toy is already on the shelf
-    trackAnalytics({
-      credentials,
-      events: [
-        { name: "toycoon_toy_crafted" },
-        { name: `toysCrafted-${recipe.id}` },
-        ...(recipe.id === "teddy_bear" ? [{ name: "toycoon_bear_crafted" }] : []),
-      ],
-      visitor,
-    });
-
-    saveBadgeProgress({
+    // The craft counters were saved with the lock; this only writes if a badge was earned
+    awardEarnedBadges({
       credentials,
       level: xpResult?.level ?? visitorInventory.level,
-      update: {},
       visitor,
       visitorData: {
         ...visitorData,

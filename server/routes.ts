@@ -11,6 +11,7 @@ import {
   handleCraftToy,
   handleGetGameState,
   handleGetLeaderboard,
+  handleGetPlayerState,
   handlePlaceDecoration,
   handlePurchaseBooster,
   handlePurchaseDecoration,
@@ -50,6 +51,7 @@ router.get("/system/health", (req, res) => {
 });
 
 router.get("/game-state", handleGetGameState);
+router.get("/player-state", handleGetPlayerState);
 router.get("/leaderboard", handleGetLeaderboard);
 router.post("/claim-booth", handleClaimBooth);
 router.post("/abandon-booth", handleAbandonBooth);

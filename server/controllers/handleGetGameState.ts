@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
 import {
-  DroppedAsset,
   errorHandler,
   getBoothData,
   getBoothIndex,
@@ -10,9 +9,10 @@ import {
   getInventoryItems,
   getOwnedBoothSceneDropId,
   initializeVisitorData,
+  markBoothActive,
   saveBadgeProgress,
   settleAutoCollect,
-  trackAnalytics,
+  toAnalytics,
 } from "@utils/index.js";
 import { DroppedAssetInterface } from "@rtsdk/topia";
 import { getTimerMultiplier, MAX_SHOPS_VISITED_TRACKED } from "@shared/constants/index.js";
@@ -54,6 +54,7 @@ export const handleGetGameState = async (req: Request, res: Response) => {
 
     let targetBooth: TargetBoothType | null = null;
     let ownedBoothAsset: DroppedAssetInterface | null = null;
+    let ownedBoothTimestamp: number | undefined; // the owner's stored activity time, when their booth was just read
     let visitedOwnerId: string | null = null; // whose display this is, when it's someone else's
     const targetEntry = sceneDropId ? booths[sceneDropId] : undefined;
 
@@ -71,27 +72,26 @@ export const handleGetGameState = async (req: Request, res: Response) => {
         ownerStats: boothData.ownerId && !isOwnedByVisitor ? await getBoothOwnerStats(credentials, boothData.ownerId) : null,
       };
 
-      if (isOwnedByVisitor) ownedBoothAsset = boothAsset;
-      else visitedOwnerId = boothData.ownerId;
+      if (isOwnedByVisitor) {
+        ownedBoothAsset = boothAsset;
+        ownedBoothTimestamp = boothData.lastInteractionTimestamp;
+      } else visitedOwnerId = boothData.ownerId;
     }
 
     // Any app open by an owner (booth, Main Scene, gameplay drawer) counts as activity for their booth's 14-day
-    // inactivity check. Not awaited: the page shouldn't wait on it.
+    // inactivity check (refreshed every few hours at most). Not awaited: the page shouldn't wait on it.
     if (ownedBoothSceneDropId) {
-      const { keyAssetId } = booths[ownedBoothSceneDropId];
-      (ownedBoothAsset || DroppedAsset.create(keyAssetId, urlSlug, { credentials: { ...credentials, assetId: keyAssetId } }))
-        .updateDataObject({ lastInteractionTimestamp: Date.now() }, {})
-        .catch((error: any) =>
-          errorHandler({
-            error,
-            functionName: "handleGetGameState",
-            message: "Error updating booth lastInteractionTimestamp",
-          }),
-        );
+      markBoothActive({
+        boothAsset: ownedBoothAsset,
+        credentials,
+        keyAssetId: booths[ownedBoothSceneDropId].keyAssetId,
+        storedTimestamp: ownedBoothTimestamp,
+      });
     }
 
     // Badge progress: today counts as a day played, and opening someone else's display counts as visiting their shop.
-    // Also catches up on any badge already earned (e.g. one just added to the ecosystem). Runs after the reply.
+    // Saved in one write with the open analytics. Also catches up on any badge already earned (e.g. one just added to
+    // the ecosystem). Runs after the reply.
     const badgeUpdate: { [path: string]: boolean } = {};
     const today = new Date().toISOString().slice(0, 10); // UTC "YYYY-MM-DD"
     if (!visitorData.daysPlayed?.[today]) badgeUpdate[`daysPlayed.${today}`] = true;
@@ -102,16 +102,19 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     ) {
       badgeUpdate[`shopsVisited.${visitedOwnerId}`] = true;
     }
-    saveBadgeProgress({ credentials, level: visitorInventory.level, update: badgeUpdate, visitor, visitorData });
-    trackAnalytics({
+    const openAnalytics = getOpenAnalytics({
+      daysPlayed: visitorData.daysPlayed,
+      page: typeof req.query.page === "string" ? req.query.page : undefined,
+      targetBooth,
+      today,
+    });
+    saveBadgeProgress({
+      analytics: toAnalytics(credentials, openAnalytics),
       credentials,
-      events: getOpenAnalytics({
-        daysPlayed: visitorData.daysPlayed,
-        page: typeof req.query.page === "string" ? req.query.page : undefined,
-        targetBooth,
-        today,
-      }),
+      level: visitorInventory.level,
+      update: badgeUpdate,
       visitor,
+      visitorData,
     });
 
     const isAdmin = !!visitor.isAdmin;

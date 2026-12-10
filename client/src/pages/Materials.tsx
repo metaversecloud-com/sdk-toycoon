@@ -1,5 +1,4 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 
 // components
 import {
@@ -16,9 +15,10 @@ import {
 
 // context
 import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
-import { AUTO_COLLECT_DISMISSED, ErrorType } from "@/context/types";
+import { AUTO_COLLECT_DISMISSED, ErrorType, PLAYER_STATE_SYNCED } from "@/context/types";
 
 // hooks
+import { useGameState } from "@/hooks/useGameState";
 import { useServerNow } from "@/hooks/useServerNow";
 
 // utils
@@ -27,8 +27,6 @@ import {
   backendAPI,
   getErrorText,
   patchGame,
-  setErrorMessage,
-  setGameState,
   WORLD_OBJECTS,
   XpResultType,
 } from "@/utils";
@@ -70,7 +68,7 @@ export const Materials = () => {
     visitorInventory,
   } = useContext(GlobalStateContext);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const { isLoading } = useGameState("materials");
   const now = useServerNow();
   // Stations with a request in flight ("all" while Collect All runs). Each station is independent, so several can be
   // started back to back without waiting for each other.
@@ -88,21 +86,6 @@ export const Materials = () => {
   const [actionError, setActionError] = useState("");
   const [levelUp, setLevelUp] = useState<LevelUpInfo | null>(null);
   const [refreshTick, setRefreshTick] = useState(0); // bumps after each live refresh so the next one gets scheduled
-
-  // Lets Topia bust the server's ecosystem inventory cache when new items are uploaded
-  const [searchParams] = useSearchParams();
-  const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
-
-  // ----- Load the game state when the page opens -----
-  useEffect(() => {
-    if (hasInteractiveParams) {
-      backendAPI
-        .get("/game-state", { params: { forceRefreshInventory, page: "materials" } })
-        .then((response) => setGameState(dispatch, response.data))
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
-  }, [hasInteractiveParams, dispatch]);
 
   // ----- Auto-Collector: is one running right now? (uses the server's clock) -----
   const autoState = getActiveBooster(visitorData?.activeBoosters, "auto_collect", now);
@@ -146,15 +129,15 @@ export const Materials = () => {
   const readyCount = autoActive ? 0 : stations.filter(({ canCollect }) => canCollect).length;
 
   // ----- Live refresh while the Auto-Collector runs -----
-  // Quiet reload of game state (the server grants finished units when it loads). Level-ups open the popup.
-  // Sends no page name, so it isn't counted as an app open.
+  // Quiet reload of just the player's own state (the server grants finished units when it loads); much lighter than
+  // /game-state and never counted as an app open. Level-ups open the popup.
   const refreshQuietly = async () => {
     const begunBefore = requestsBegun.current;
     try {
-      const { data } = await backendAPI.get("/game-state");
+      const { data } = await backendAPI.get("/player-state");
       if (requestsInFlight.current > 0 || requestsBegun.current !== begunBefore) return;
-      // autoCollect is cleared so live deliveries don't pile into the "while you were away" card
-      setGameState(dispatch, { ...data, autoCollect: null });
+      // Live deliveries are shown as they land, not added to the "while you were away" card
+      dispatch?.({ type: PLAYER_STATE_SYNCED, payload: data });
       const gained: number[] = data.autoCollect?.levelsGained ?? [];
       if (gained.length) {
         setLevelUp({

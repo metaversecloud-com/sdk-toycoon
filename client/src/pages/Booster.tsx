@@ -1,18 +1,18 @@
-import { useContext, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useContext, useState } from "react";
 
 // components
 import { ActionAlert, ClaimBoothFirst, PageContainer, PlayerStats } from "@/components";
 
 // context
-import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
+import { GlobalStateContext } from "@/context/GlobalContext";
 import { ErrorType } from "@/context/types";
 
 // hooks
+import { useGameState } from "@/hooks/useGameState";
 import { useServerNow } from "@/hooks/useServerNow";
 
 // utils
-import { backendAPI, formatTime, getErrorText, setErrorMessage, setGameState } from "@/utils";
+import { backendAPI, formatTime, getErrorText } from "@/utils";
 import { BOOSTERS, BoosterConfigType, BoosterIdType, getActiveBooster, getBoosterForItem } from "@shared/constants";
 
 /**
@@ -40,36 +40,16 @@ const describe = (booster: BoosterConfigType) => {
 };
 
 export const Boosters = () => {
-  const dispatch = useContext(GlobalDispatchContext);
-  const { ecosystemBoosters, hasInteractiveParams, ownsBoothInThisWorld, visitorData, visitorInventory } =
-    useContext(GlobalStateContext);
+  const { ecosystemBoosters, ownsBoothInThisWorld, visitorData, visitorInventory } = useContext(GlobalStateContext);
 
   // ----- Page state -----
-  const [isLoading, setIsLoading] = useState(true);
+  const { isLoading, refresh } = useGameState("boosters");
   const now = useServerNow(); // keeps the "time left" countdown ticking
   const [busyKey, setBusyKey] = useState<string | null>(null); // "<boosterId>:buy" or "<boosterId>:activate"
   const [statusMessage, setStatusMessage] = useState(""); // read aloud by screen readers
   const [actionError, setActionError] = useState("");
 
   // Lets Topia bust the server's ecosystem inventory cache when new items are uploaded
-  const [searchParams] = useSearchParams();
-  const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
-
-  // ----- Load the game state when the page opens (isOpening = counted as an app open; refreshes aren't) -----
-  const refresh = async (isOpening = false) => {
-    const { data } = await backendAPI.get("/game-state", {
-      params: { forceRefreshInventory, page: isOpening ? "boosters" : undefined },
-    });
-    setGameState(dispatch, data);
-  };
-
-  useEffect(() => {
-    if (hasInteractiveParams) {
-      refresh(true)
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
-  }, [hasInteractiveParams, dispatch]);
 
   // ----- Buy / Activate: call the server, then reload game state so everything stays in sync -----
   const runAction = async (booster: BoosterConfigType, action: "buy" | "activate") => {
@@ -114,7 +94,7 @@ export const Boosters = () => {
         {/* One card per booster */}
         <ul className="tc-recipes" aria-label="Boosters">
           {Object.values(BOOSTERS).map((booster) => {
-            // Lina's ecosystem item for this booster, for its picture
+            // The ecosystem item for this booster, for its picture
             const item = Object.values(ecosystemBoosters || {}).find(
               (candidate) => getBoosterForItem(candidate)?.id === booster.id,
             );

@@ -77,6 +77,12 @@ export interface GameStateResponseType {
   autoCollect?: { unitsCollected: number; xpEarned: number; levelsGained: number[] } | null;
 }
 
+// GET /player-state: the player's own state, for refreshing an open page without a full /game-state
+export type PlayerStateResponseType = Pick<
+  GameStateResponseType,
+  "visitorData" | "visitorInventory" | "timerSpeed" | "serverTime" | "autoCollect"
+>;
+
 // POST /claim-booth: what happened, and the visitor's display if they have one now
 export type ClaimBoothResultType = "claimed" | "alreadyOwned" | "allBoothsTaken";
 

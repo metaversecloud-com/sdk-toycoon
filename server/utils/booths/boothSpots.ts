@@ -14,15 +14,22 @@ export type BoothSpotsType = { [spot: string]: DroppedAssetInterface };
 /**
  * A booth scene's decor spots and sign, by unique name. Dropping a scene can suffix its assets' unique names, so an
  * exact match wins but "toycoon_rug<suffix>" also counts. Spots missing from the scene are left out.
- * The scene listing leaves out each asset's picture links, so every spot found is then fetched in full (in parallel).
+ * - only: just these spots (e.g. the one being decorated); every spot and the sign otherwise
+ * - withDetails: the scene listing leaves out each asset's picture links, so with this each spot found is also fetched
+ *   in full (in parallel). Only needed to skip updates that wouldn't change anything (resetting a whole booth);
+ *   changing one spot's picture needs just the listing.
  */
-export const getBoothSpots = async (credentials: Credentials, sceneDropId: string): Promise<BoothSpotsType> => {
+export const getBoothSpots = async (
+  credentials: Credentials,
+  sceneDropId: string,
+  { only, withDetails = true }: { only?: string[]; withDetails?: boolean } = {},
+): Promise<BoothSpotsType> => {
   try {
     const world = World.create(credentials.urlSlug, { credentials });
     const assets = (await world.fetchDroppedAssetsBySceneDropId({ sceneDropId })) as DroppedAssetInterface[];
 
     const spots: BoothSpotsType = {};
-    for (const spot of SPOT_NAMES) {
+    for (const spot of only ?? SPOT_NAMES) {
       const match =
         assets.find(({ uniqueName }) => uniqueName === spot) ||
         assets.find(({ uniqueName }) => !!uniqueName && uniqueName.startsWith(spot));
@@ -41,6 +48,7 @@ export const getBoothSpots = async (credentials: Credentials, sceneDropId: strin
       }
     }
 
+    if (!withDetails) return spots;
     await Promise.all(
       Object.entries(spots).map(([spot, asset]) =>
         asset
@@ -70,7 +78,7 @@ export const getSpotLayers = (asset: DroppedAssetInterface) => ({
 });
 
 // The box a decoration on this spot is sized to: toys fit TOY_SPOT_SIZE. Rugs, awnings, and lights have pictures made
-// for the booth (Lina's), so they show at their own size.
+// for the booth, so they show at their own size.
 export const getSpotBox = (spot: string) =>
   DECOR_SPOTS[spot] === "toy" ? { width: TOY_SPOT_SIZE, height: TOY_SPOT_SIZE } : undefined;
 
@@ -92,14 +100,12 @@ export const getFitScale = async (imageUrl: string, box: { width: number; height
   }
   const fit = Math.min(box.width / image.width, box.height / image.height);
   const scale = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, fit)) * 1000) / 1000;
-  console.log(
-    `[decor] Fitting ${imageUrl} (${image.width}x${image.height}) into ${box.width}x${box.height}: scale ${scale}`,
-  );
+
   return scale;
 };
 
 /**
- * Empties a spot: Lina's empty picture for that kind of spot (awning-empty.png, toy-empty.png, …). Rug, awning, and
+ * Empties a spot: the empty picture for that kind of spot (awning-empty.png, toy-empty.png, …). Rug, awning, and
  * lights empties show at their own size; the toy empty is fitted to the toy box like a toy, so an empty toy spot takes
  * the same space as a toy on it.
  */

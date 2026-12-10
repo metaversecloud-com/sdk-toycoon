@@ -94,7 +94,7 @@ export const structureEcosystemInventoryItem = (item: InventoryItemInterface): I
 
     // ----- Economy -----
     cost: num(cost),
-    reward: num(rewardTokens ?? reward), // Lina's metadata uses rewardTokens / rewardXP
+    reward: num(rewardTokens ?? reward), // the items' metadata uses rewardTokens / rewardXP
     // XP priority: 1) metadata rewardXP  2) fixed collectXp in constants  3) formula from the timer (materials only)
     xpReward: num(
       rewardXP ?? xpReward,

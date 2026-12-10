@@ -23,16 +23,25 @@ export const handlePurchaseBooster = async (req: Request, res: Response) => {
     const booster = BOOSTERS[req.body?.boosterId as BoosterIdType];
     if (!booster) throw "Valid boosterId is required";
 
-    const { ecosystemBoosters } = await getInventoryItems(credentials);
+    const [{ ecosystemBoosters }, { visitor, visitorData, visitorInventory }] = await Promise.all([
+      getInventoryItems(credentials),
+      initializeVisitorData(credentials),
+    ]);
     const item = Object.values(ecosystemBoosters).find((candidate) => getBoosterForItem(candidate)?.id === booster.id);
     if (!item) throw `${booster.displayName} isn't set up in the ecosystem yet.`;
-
-    const { visitor, visitorData, visitorInventory } = await initializeVisitorData(credentials);
     if (visitorInventory.level < booster.unlockLevel) throw `${booster.displayName} unlocks at level ${booster.unlockLevel}.`;
     if (visitorInventory.coins < booster.cost) throw "Not enough Toy Tokens.";
 
-    // One purchase at a time, so a double-tap can't buy (and charge for) two
-    const claimed = await claimActionLock({ action: "buy_booster", profileId, visitor, visitorData });
+    // One purchase at a time, so a double-tap can't buy (and charge for) two. The purchase analytic rides on this write.
+    const claimed = await claimActionLock({
+      action: "buy_booster",
+      analytics: [
+        { analyticName: "toycoon_booster_purchased", profileId, urlSlug, uniqueKey: `${profileId}_${booster.id}` },
+      ],
+      profileId,
+      visitor,
+      visitorData,
+    });
     if (!claimed) return res.status(409).json({ success: false, message: "Already buying — try again in a moment." });
 
     // ----- 2. Take the Toy Tokens -----
@@ -53,20 +62,6 @@ export const handlePurchaseBooster = async (req: Request, res: Response) => {
       );
       throw grantError;
     }
-
-    // ----- 4. Analytics (best effort: the booster is already bought) -----
-    visitor
-      .updateDataObject(
-        {},
-        {
-          analytics: [
-            { analyticName: "toycoon_booster_purchased", profileId, urlSlug, uniqueKey: `${profileId}_${booster.id}` },
-          ],
-        },
-      )
-      .catch((error: any) =>
-        errorHandler({ error, functionName: "handlePurchaseBooster", message: "Error tracking analytics" }),
-      );
 
     return res.json({ success: true, tokens: tokens.quantity, booster: boosterItem });
   } catch (error) {

@@ -1,5 +1,4 @@
 import { KeyboardEvent, useContext, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 
 // components
 import { BadgeCase, ConfirmationModal, LeaderboardTable, PageContainer } from "@/components";
@@ -8,8 +7,11 @@ import { BadgeCase, ConfirmationModal, LeaderboardTable, PageContainer } from "@
 import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
 import { ErrorType } from "@/context/types";
 
+// hooks
+import { useGameState } from "@/hooks/useGameState";
+
 // utils
-import { backendAPI, setErrorMessage, setGameState } from "@/utils";
+import { backendAPI, setErrorMessage } from "@/utils";
 
 // types
 import { LeaderboardResponseType } from "@shared/types/LeaderboardTypes";
@@ -30,7 +32,8 @@ export const Trophy = () => {
   const dispatch = useContext(GlobalDispatchContext);
   const { hasInteractiveParams, isAdmin } = useContext(GlobalStateContext);
 
-  const [isLoading, setIsLoading] = useState(true);
+  // Game state for badges and isAdmin
+  const { isLoading } = useGameState("trophy");
   // Tab state, plus a ref per tab button so arrow keys can move focus
   const [activeTab, setActiveTab] = useState<TabId>("leaderboard");
   const [leaderboard, setLeaderboard] = useState<LeaderboardResponseType | null>(null);
@@ -38,11 +41,7 @@ export const Trophy = () => {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const tabRefs = useRef<{ [id: string]: HTMLButtonElement | null }>({});
 
-  // Lets Topia bust the server's ecosystem inventory cache when new items (e.g. badges) are uploaded
-  const [searchParams] = useSearchParams();
-  const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
-
-  // Loads (or reloads, after a reset) this world's leaderboard; returns the promise so the page load can wait on it
+  // Loads (or reloads, after a reset) this world's leaderboard: a single read on the server
   const fetchLeaderboard = () => {
     setIsLoadingLeaderboard(true);
     return backendAPI
@@ -52,18 +51,9 @@ export const Trophy = () => {
       .finally(() => setIsLoadingLeaderboard(false));
   };
 
-  // First load: game state (for badges and isAdmin) and the leaderboard, side by side
+  // The leaderboard loads alongside the game state; its tab shows its own loading line until it arrives
   useEffect(() => {
-    if (hasInteractiveParams) {
-      Promise.all([
-        backendAPI
-          .get("/game-state", { params: { forceRefreshInventory, page: "trophy" } })
-          .then((response) => setGameState(dispatch, response.data)),
-        fetchLeaderboard(),
-      ])
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
+    if (hasInteractiveParams) fetchLeaderboard();
   }, [hasInteractiveParams]);
 
   // Admin only: runs after the confirmation modal, then reloads the now-empty leaderboard

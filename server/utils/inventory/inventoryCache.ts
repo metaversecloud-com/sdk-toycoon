@@ -15,17 +15,18 @@ const CACHE_DURATION_MS = 6 * 60 * 60 * 1000;
  * ------------------------------------------------------------------------------------------------------- */
 export type EcosystemInventoryType = {
   allItems: InventoryItemInterface[];
+  activeItemsById: Map<string, InventoryItemInterface>; // for O(1) lookups by id (getInventoryItem)
   ecosystemMaterials: { [itemId: string]: InventoryItemType };
   ecosystemToys: { [itemId: string]: InventoryItemType };
   ecosystemDecorations: { [itemId: string]: InventoryItemType };
-  ecosystemBoosters: { [itemId: string]: InventoryItemType }; // BOOSTERS: items with metadata type "booster"
+  ecosystemBoosters: { [itemId: string]: InventoryItemType }; // items with metadata type "booster"
   ecosystemBadges: { [itemId: string]: InventoryItemType };
 };
 
 const cache = new Map<string, { data: EcosystemInventoryType; timestamp: number }>();
 
-// Sorts a group of items by their sortOrder (set in Lina's metadata)
-const sortByOrder = (items: { [itemId: string]: InventoryItemType }) =>
+// Sorts a group of items by their sortOrder (set in the items' ecosystem metadata)
+export const sortByOrder = <T extends { sortOrder: number }>(items: { [itemId: string]: T }) =>
   Object.fromEntries(Object.entries(items).sort(([, a], [, b]) => a.sortOrder - b.sortOrder));
 
 /* ---------------------------------------------------------------------------------------------------------
@@ -39,7 +40,7 @@ const fetchEcosystemInventory = async (credentials: Credentials): Promise<Ecosys
   const ecosystemMaterials: { [itemId: string]: InventoryItemType } = {};
   const ecosystemToys: { [itemId: string]: InventoryItemType } = {};
   const ecosystemDecorations: { [itemId: string]: InventoryItemType } = {};
-  const ecosystemBoosters: { [itemId: string]: InventoryItemType } = {}; // BOOSTERS
+  const ecosystemBoosters: { [itemId: string]: InventoryItemType } = {};
   const ecosystemBadges: { [itemId: string]: InventoryItemType } = {};
 
   const uncategorized: string[] = [];
@@ -52,35 +53,21 @@ const fetchEcosystemInventory = async (credentials: Credentials): Promise<Ecosys
     else if (data.type === "material") ecosystemMaterials[data.id] = data;
     else if (data.type === "toy") ecosystemToys[data.id] = data;
     else if (data.type === "decoration") ecosystemDecorations[data.id] = data;
-    else if (data.type === "booster") ecosystemBoosters[data.id] = data; // BOOSTERS
+    else if (data.type === "booster") ecosystemBoosters[data.id] = data;
     else uncategorized.push(`${data.name} (status: ${item.status ?? "none"}, metadata.type: ${data.type ?? "none"})`);
   }
 
-  // One line per fetch (every few hours, or on forceRefreshInventory) so misconfigured items are easy to spot
-  console.log(
-    `[inventory] ${allItems.length} ecosystem items: ${Object.keys(ecosystemMaterials).length} materials, ` +
-      `${Object.keys(ecosystemToys).length} toys, ${Object.keys(ecosystemDecorations).length} decorations, ` +
-      `${Object.keys(ecosystemBoosters).length} boosters, ` + // BOOSTERS
-      `${Object.keys(ecosystemBadges).length} badges` +
-      (uncategorized.length ? `; not a material/toy/decoration/booster/badge: ${uncategorized.join(", ")}` : ""),
+  const activeItemsById = new Map(
+    allItems.filter((item) => isActiveInventoryItem(item) && item.id).map((item) => [item.id as string, item]),
   );
-  // What each material resolved to — a level/timer/cap of 1/0s/10 usually means its name didn't match a known material
-  if (Object.keys(ecosystemMaterials).length) {
-    console.log(
-      `[inventory] materials: ${Object.values(ecosystemMaterials)
-        .map(({ name, unlockLevel, spawnIntervalSeconds }) =>
-          `${name} (level ${unlockLevel}, ${spawnIntervalSeconds}s, cap ${getMaterialCap(name)})`,
-        )
-        .join(", ")}`,
-    );
-  }
 
   return {
     allItems,
+    activeItemsById,
     ecosystemMaterials: sortByOrder(ecosystemMaterials),
     ecosystemToys: sortByOrder(ecosystemToys),
     ecosystemDecorations: sortByOrder(ecosystemDecorations),
-    ecosystemBoosters: sortByOrder(ecosystemBoosters), // BOOSTERS
+    ecosystemBoosters: sortByOrder(ecosystemBoosters),
     ecosystemBadges: sortByOrder(ecosystemBadges),
   };
 };
@@ -106,16 +93,16 @@ export const getInventoryItems = async (credentials: Credentials, forceRefresh =
 };
 
 /**
- * Looks up one active ecosystem item definition by id or name (from the cache)
+ * Looks up one active ecosystem item definition by id (a map lookup) or name (from the cache)
  */
 export const getInventoryItem = async (credentials: Credentials, { id, name }: { id?: string; name?: string }) => {
   try {
     if (!id && !name) throw "Either id or name is required to look up an inventory item";
 
-    const { allItems } = await getInventoryItems(credentials);
-    const inventoryItem = allItems.find(
-      (item) => isActiveInventoryItem(item) && (id ? item.id === id : item.name === name),
-    );
+    const { activeItemsById } = await getInventoryItems(credentials);
+    const inventoryItem = id
+      ? activeItemsById.get(id)
+      : [...activeItemsById.values()].find((item) => item.name === name);
     if (!inventoryItem) throw `Inventory item ${id ? `with id ${id}` : `"${name}"`} not found in ecosystem`;
 
     return inventoryItem;

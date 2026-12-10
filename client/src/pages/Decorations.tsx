@@ -1,15 +1,17 @@
-import { useContext, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useContext, useState } from "react";
 
 // components
 import { ActionAlert, ClaimBoothFirst, PageContainer, PlayerStats, ShopItemCard } from "@/components";
 
 // context
-import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
+import { GlobalStateContext } from "@/context/GlobalContext";
 import { ErrorType } from "@/context/types";
 
+// hooks
+import { useGameState } from "@/hooks/useGameState";
+
 // utils
-import { backendAPI, getErrorText, setErrorMessage, setGameState, WORLD_OBJECTS } from "@/utils";
+import { backendAPI, getErrorText, WORLD_OBJECTS } from "@/utils";
 import {
   DECOR_SLOT_TYPE_LABELS,
   DecorSlotType,
@@ -31,17 +33,10 @@ const SLOT_TYPE_ORDER: DecorSlotType[] = ["toy", "rug", "awning", "lights"];
  * craft and sell.
  */
 export const Decorations = () => {
-  const dispatch = useContext(GlobalDispatchContext);
-  const {
-    ecosystemDecorations,
-    ecosystemToys,
-    hasInteractiveParams,
-    ownsBoothInThisWorld,
-    visitorData,
-    visitorInventory,
-  } = useContext(GlobalStateContext);
+  const { ecosystemDecorations, ecosystemToys, ownsBoothInThisWorld, visitorData, visitorInventory } =
+    useContext(GlobalStateContext);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const { isLoading, refresh } = useGameState("decorations");
   // The item whose purchase is in flight; one purchase at a time
   const [busyId, setBusyId] = useState<string | null>(null);
   // Screen-reader announcement of the last purchase
@@ -50,25 +45,6 @@ export const Decorations = () => {
   const [actionError, setActionError] = useState("");
 
   // Lets Topia bust the server's ecosystem inventory cache when new items are uploaded
-  const [searchParams] = useSearchParams();
-  const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
-
-  // isOpening: the page's first load, counted as an app open; refreshes after a purchase aren't
-  const refresh = async (isOpening = false) => {
-    const { data } = await backendAPI.get("/game-state", {
-      params: { forceRefreshInventory, page: isOpening ? "decorations" : undefined },
-    });
-    setGameState(dispatch, data);
-  };
-
-  // Load game state once Topia's interactive params are ready
-  useEffect(() => {
-    if (hasInteractiveParams) {
-      refresh(true)
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
-  }, [hasInteractiveParams, dispatch]);
 
   // Runs one purchase (`request`), reloads game state so tokens and owned counts are current, then announces `success`
   const runAction = async (id: string, request: () => Promise<unknown>, success: string) => {

@@ -1,5 +1,4 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 
 // components
 import { ActionAlert, ClaimBoothFirst, LevelUpModal, PageContainer, PlayerStats, SellCard } from "@/components";
@@ -8,8 +7,11 @@ import { ActionAlert, ClaimBoothFirst, LevelUpModal, PageContainer, PlayerStats,
 import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
 import { ErrorType } from "@/context/types";
 
+// hooks
+import { useGameState } from "@/hooks/useGameState";
+
 // utils
-import { backendAPI, getErrorText, patchGame, setErrorMessage, setGameState, WORLD_OBJECTS } from "@/utils";
+import { backendAPI, getErrorText, patchGame, WORLD_OBJECTS } from "@/utils";
 import { countOwnedToys, getCraftedToyItem, TOY_RECIPES, ToyRecipeType, ToyTypeId } from "@shared/constants";
 
 /**
@@ -18,10 +20,9 @@ import { countOwnedToys, getCraftedToyItem, TOY_RECIPES, ToyRecipeType, ToyTypeI
  */
 export const Sell = () => {
   const dispatch = useContext(GlobalDispatchContext);
-  const { ecosystemToys, hasInteractiveParams, ownsBoothInThisWorld, visitorData, visitorInventory } =
-    useContext(GlobalStateContext);
+  const { ecosystemToys, ownsBoothInThisWorld, visitorData, visitorInventory } = useContext(GlobalStateContext);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const { isLoading } = useGameState("sell");
   // The toy whose sale is in flight; one sale at a time, so every card disables while it's set
   const [sellingRecipeId, setSellingRecipeId] = useState<ToyTypeId | null>(null);
   // Screen-reader announcement of the last sale
@@ -32,21 +33,6 @@ export const Sell = () => {
   const [levelUp, setLevelUp] = useState<{ level: number; bonusTokens: number; levelsGained: number[] } | null>(null);
   // Stops state updates from a sale that finishes after the player leaves the page
   const isMounted = useRef(true);
-
-  // Lets Topia bust the server's ecosystem inventory cache when new items are uploaded
-  const [searchParams] = useSearchParams();
-  const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
-
-  // Load game state once Topia's interactive params are ready
-  useEffect(() => {
-    if (hasInteractiveParams) {
-      backendAPI
-        .get("/game-state", { params: { forceRefreshInventory, page: "sell" } })
-        .then((response) => setGameState(dispatch, response.data))
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
-  }, [hasInteractiveParams, dispatch]);
 
   useEffect(
     () => () => {

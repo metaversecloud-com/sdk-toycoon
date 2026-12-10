@@ -3,20 +3,16 @@ import { getLevelFromXp } from "@shared/levels.js";
 import { Credentials, VisitorInventoryItemType, VisitorInventoryType } from "../../types/index.js";
 import { CURRENCY_ITEM_NAME, XP_ITEM_NAME } from "../../constants.js";
 import { standardizeError } from "../standardizeError.js";
-import { getInventoryItems } from "./inventoryCache.js";
+import { getInventoryItems, sortByOrder } from "./inventoryCache.js";
 import { isActiveInventoryItem } from "./structureEcosystemInventoryItem.js";
 import { structureVisitorInventoryItem } from "./structureVisitorInventoryItem.js";
 
 type ItemMap = { [itemId: string]: VisitorInventoryItemType };
 
-// Sorts a group of items by their sortOrder
-const sortByOrder = (items: ItemMap): ItemMap =>
-  Object.fromEntries(Object.entries(items).sort(([, a], [, b]) => a.sortOrder - b.sortOrder));
-
 /**
  * Aggregates the visitor's Toy Tokens (as `coins`), XP, level, materials, toys, decorations, and boosters into one
- * client-ready object. Boosters here are ones the player has BOUGHT but not activated yet (quantity = how many).
- * Aggregates the visitor's Toy Tokens (as `coins`), XP, level, materials, toys, decorations, and badges into one client-ready object
+ * client-ready object, along with their badges. Boosters here are ones the player has BOUGHT but not activated yet
+ * (quantity = how many).
  */
 export const getVisitorInventory = async ({
   credentials,
@@ -42,7 +38,7 @@ export const getVisitorInventory = async ({
     const materials: ItemMap = {};
     const toys: ItemMap = {};
     const decorations: ItemMap = {};
-    const boosters: ItemMap = {}; // BOOSTERS
+    const boosters: ItemMap = {};
     const badges: ItemMap = {};
 
     for (const itemData of structured) {
@@ -54,7 +50,7 @@ export const getVisitorInventory = async ({
       else if (type === "material") materials[ecosystemItemId] = itemData;
       else if (type === "toy") toys[ecosystemItemId] = itemData;
       else if (type === "decoration") decorations[ecosystemItemId] = itemData;
-      else if (type === "booster") boosters[ecosystemItemId] = itemData; // BOOSTERS
+      else if (type === "booster") boosters[ecosystemItemId] = itemData;
       else if (type === "badge") badges[ecosystemItemId] = itemData;
     }
 
@@ -65,7 +61,7 @@ export const getVisitorInventory = async ({
       materials: sortByOrder(materials),
       toys: sortByOrder(toys),
       decorations: sortByOrder(decorations),
-      boosters: sortByOrder(boosters), // BOOSTERS
+      boosters: sortByOrder(boosters),
       badges: sortByOrder(badges),
     };
   } catch (error) {

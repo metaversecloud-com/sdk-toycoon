@@ -1,4 +1,4 @@
-import { VisitorInterface } from "@rtsdk/topia";
+import { AnalyticType, VisitorInterface } from "@rtsdk/topia";
 import { VisitorDataObjectType } from "../types/index.js";
 
 // How long to wait before re-checking a taken lock, so a request that holds it has time to finish its write
@@ -13,17 +13,20 @@ const LOCK_RECHECK_DELAY_MS = 1000;
  * If the lock is taken but, after a short wait, the version still hasn't moved, the request that took it never wrote
  * (e.g. it timed out after Topia granted the lock). Left alone, that would block this action for this player for good
  * — a Collect button that silently does nothing — so this claims a one-off recovery lock for the current minute instead.
+ * Pass the action's analytics (and any counters it changes, in alsoWrite) so the whole action costs this one write.
  * Returns false if another request already holds the lock.
  */
 export const claimActionLock = async ({
   action,
   alsoWrite = {},
+  analytics = [],
   profileId,
   visitor,
   visitorData,
 }: {
   action: string;
   alsoWrite?: object;
+  analytics?: AnalyticType[];
   profileId: string;
   visitor: VisitorInterface;
   visitorData: VisitorDataObjectType;
@@ -31,7 +34,10 @@ export const claimActionLock = async ({
   const version = visitorData.lockVersions?.[action] ?? 0;
   const tryClaim = (lockId: string) =>
     visitor
-      .updateDataObject({ [`lockVersions.${action}`]: version + 1, ...alsoWrite }, { lock: { lockId, releaseLock: false } })
+      .updateDataObject(
+        { [`lockVersions.${action}`]: version + 1, ...alsoWrite },
+        { lock: { lockId, releaseLock: false }, ...(analytics.length ? { analytics } : {}) },
+      )
       .then(() => true)
       .catch(() => false);
 

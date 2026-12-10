@@ -1,4 +1,4 @@
-import { VisitorInterface } from "@rtsdk/topia";
+import { AnalyticType, VisitorInterface } from "@rtsdk/topia";
 import { BADGES, getEarnedBadgeIds, normalizeBadgeName } from "@shared/constants/index.js";
 import { Credentials, VisitorDataObjectType } from "../types/index.js";
 import { errorHandler } from "./errorHandler.js";
@@ -83,16 +83,20 @@ export const awardEarnedBadges = async ({
 
 /**
  * Saves badge progress from an action ({ path: value }, dot-paths allowed one level deep, e.g. "daysPlayed.2026-11-09")
- * and then grants whatever it earned. Meant to run after the response is sent: it never throws, and a failed save
- * only means the progress (and any badge) waits for the next action.
+ * together with the action's analytics in a single write, then grants whatever it earned. For actions that already
+ * write the visitor (under claimActionLock), put the progress and analytics in that write instead and call
+ * awardEarnedBadges directly. Meant to run after the response is sent: it never throws, and a failed save only means
+ * the progress (and any badge) waits for the next action.
  */
 export const saveBadgeProgress = async ({
+  analytics = [],
   credentials,
   level,
   update,
   visitor,
   visitorData,
 }: {
+  analytics?: AnalyticType[];
   credentials: Credentials;
   level: number;
   update: { [path: string]: unknown };
@@ -100,7 +104,9 @@ export const saveBadgeProgress = async ({
   visitorData: VisitorDataObjectType;
 }) => {
   try {
-    if (Object.keys(update).length > 0) await visitor.updateDataObject(update, {});
+    if (Object.keys(update).length > 0 || analytics.length > 0) {
+      await visitor.updateDataObject(update, analytics.length ? { analytics } : {});
+    }
     return await awardEarnedBadges({ credentials, level, visitor, visitorData: applyUpdate(visitorData, update) });
   } catch (error) {
     errorHandler({ error, functionName: "saveBadgeProgress", message: "Error saving badge progress" });

@@ -81,14 +81,6 @@ export const getBoothIndex = async (
         const shown = names.slice(0, 8).join(", ") + (names.length > 8 ? `, +${names.length - 8} more` : "");
         return `${id} [${names.length} assets: ${shown}]`;
       });
-      console.log(
-        `[booths] world "${urlSlug}": ${sceneDropIds.length} scenes, ${Object.keys(rebuilt).length} with a ` +
-          `"${BOOTH_KEY_UNIQUE_NAME}" asset` +
-          (Object.keys(rebuilt).length ? ` (${Object.keys(rebuilt).join(", ")})` : "") +
-          (failedSceneDropIds.length ? `; couldn't read: ${failedSceneDropIds.join("; ")}` : "") +
-          (scenesResponse?.scenes ? "" : `; unexpected fetchScenes response keys: ${Object.keys(scenesResponse || {}).join(", ")}`) +
-          (sceneSummaries.length ? `\n  scenes: ${sceneSummaries.join("\n          ")}` : ""),
-      );
 
       // Don't cache an empty index (no booths built yet) — rebuild until booths exist. Do overwrite a previously
       // cached index, though, so removed booths drop out.

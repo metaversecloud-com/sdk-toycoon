@@ -250,7 +250,7 @@ export const normalizeBadgeName = (name: string) => name.toLowerCase().replace(/
 export const getEarnedBadgeIds = (context: BadgeContextType) =>
   BADGES.filter(({ isEarned }) => isEarned(context)).map(({ id }) => id);
 
-// The color named in a rug/awning/lights item ("Blue Rug" → "blue"), if it's one of Lina's booth colors
+// The color named in a rug/awning/lights item ("Blue Rug" → "blue"), if it's one of the booth colors
 export const getDecorColor = (itemName: string | null | undefined, slotType: "rug" | "awning" | "lights") => {
   if (!itemName) return undefined;
   const name = itemName.toLowerCase().replace(/[^a-z]/g, "");

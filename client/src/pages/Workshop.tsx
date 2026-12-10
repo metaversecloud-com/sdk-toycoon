@@ -1,5 +1,4 @@
-import { useContext, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useContext, useState } from "react";
 
 // components
 import { ActionAlert, ClaimBoothFirst, LevelUpModal, PageContainer, PlayerStats, RecipeCard } from "@/components";
@@ -9,6 +8,7 @@ import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalConte
 import { ErrorType } from "@/context/types";
 
 // hooks
+import { useGameState } from "@/hooks/useGameState";
 import { useServerNow } from "@/hooks/useServerNow";
 
 // utils
@@ -18,8 +18,6 @@ import {
   getErrorText,
   getMaterialIcons,
   patchGame,
-  setErrorMessage,
-  setGameState,
   WORLD_OBJECTS,
   XpResultType,
 } from "@/utils";
@@ -54,7 +52,6 @@ export const Workshop = () => {
   const {
     ecosystemMaterials,
     ecosystemToys,
-    hasInteractiveParams,
     ownsBoothInThisWorld,
     serverTimeOffset,
     timerSpeed,
@@ -63,27 +60,12 @@ export const Workshop = () => {
   } = useContext(GlobalStateContext);
 
   // ----- Page state -----
-  const [isLoading, setIsLoading] = useState(true);
+  const { isLoading } = useGameState("workshop");
   const now = useServerNow();
   const [busyRecipes, setBusyRecipes] = useState<Set<ToyTypeId>>(new Set()); // recipes with a request in flight
   const [statusMessage, setStatusMessage] = useState(""); // read aloud by screen readers
   const [actionError, setActionError] = useState("");
   const [levelUp, setLevelUp] = useState<XpResultType>(null);
-
-  // Lets Topia bust the server's ecosystem inventory cache when new items are uploaded
-  const [searchParams] = useSearchParams();
-  const forceRefreshInventory = searchParams.get("forceRefreshInventory") === "true";
-
-  // ----- Load the game state when the page opens -----
-  useEffect(() => {
-    if (hasInteractiveParams) {
-      backendAPI
-        .get("/game-state", { params: { forceRefreshInventory, page: "workshop" } })
-        .then((response) => setGameState(dispatch, response.data))
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
-  }, [hasInteractiveParams, dispatch]);
 
   // ----- Values worked out from game state -----
   const level = visitorInventory?.level || 1;

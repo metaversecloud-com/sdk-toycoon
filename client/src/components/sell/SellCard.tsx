@@ -57,9 +57,12 @@ export const SellCard = ({
         <span className="tc-recipe__art" aria-hidden="true">
           {toyItem?.icon ? <img src={toyItem.icon} alt="" /> : PLACEHOLDER_TOY_EMOJI[recipe.id]}
         </span>
+        <div className="grid">
         <h3 id={`${id}-title`} className="tc-recipe__title">
           {name}
         </h3>
+        {!canSell && <p className="tc-recipe__blocked">{reason}</p>}
+        </div>
         {canSell && (
           <p className="tc-sell-card__payout" aria-live="polite">
             <span>
@@ -71,7 +74,7 @@ export const SellCard = ({
         )}
       </div>
 
-      {canSell ? (
+      {canSell && (
         <div className="tc-sell-card__actions">
           <div className="tc-qty__controls">
             <label htmlFor={`${id}-qty`} className="sr-only">
@@ -117,8 +120,6 @@ export const SellCard = ({
             {isBusy ? "Selling..." : `Sell ${quantity}`}
           </button>
         </div>
-      ) : (
-        <p className="tc-recipe__blocked">{reason}</p>
       )}
     </li>
   );

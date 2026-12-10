@@ -8,6 +8,7 @@ import {
   getOwnedDecorCount,
 } from "@shared/constants/index.js";
 import {
+  awardEarnedBadges,
   claimActionLock,
   errorHandler,
   getBoothIndex,
@@ -18,8 +19,7 @@ import {
   getFitScale,
   getSpotBox,
   requireBoothInWorld,
-  saveBadgeProgress,
-  trackAnalytics,
+  toAnalytics,
 } from "@utils/index.js";
 
 /**
@@ -27,7 +27,7 @@ import {
  * (which goes back to the player's available items). Rugs, awnings, and lights each have their own spot; toys bought
  * at the Decorations shop can go on any of the three toy spots (crafted toys are for selling, not decorating).
  * A player can place as many copies of an item as they own.
- * The spot's picture is swapped to the item's booth picture (Lina's S3 image, its layerUrl, or its inventory image) —
+ * The spot's picture is swapped to the item's booth picture (its S3 booth picture, its layerUrl, or its inventory image) —
  * toys fitted to an 80px box, the rest at their own size.
  */
 export const handlePlaceDecoration = async (req: Request, res: Response) => {
@@ -65,11 +65,12 @@ export const handlePlaceDecoration = async (req: Request, res: Response) => {
     const imageUrl = getDecorImageUrl(item);
     if (!imageUrl) throw `${item.displayName} doesn't have a picture yet.`;
 
-    const spots = await getBoothSpots(credentials, booth.sceneDropId);
+    // Swapping the picture only needs the spot's id, so the scene listing is enough
+    const spots = await getBoothSpots(credentials, booth.sceneDropId, { only: [spot], withDetails: false });
     const spotAsset = spots[spot];
     if (!spotAsset) throw `Your display doesn't have a ${spotLabel} spot set up yet.`;
 
-    // Topia shows a new picture at its own pixel size: toys are fitted to the toy spots' box, the rest (Lina's booth
+    // Topia shows a new picture at its own pixel size: toys are fitted to the toy spots' box, the rest (booth
     // pictures) show as they are
     const box = getSpotBox(spot);
     const scale = box ? await getFitScale(imageUrl, box) : 1;
@@ -82,6 +83,10 @@ export const handlePlaceDecoration = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: "decor",
       alsoWrite: { [placementPath]: item.name, [placedEverPath]: true },
+      analytics: [
+        { analyticName: "toycoon_decor_placed", profileId, urlSlug, uniqueKey: `${profileId}_${spot}` },
+        ...toAnalytics(credentials, [{ name: `decorPlacements-${spotType}` }]),
+      ],
       profileId,
       visitor,
       visitorData,
@@ -108,31 +113,15 @@ export const handlePlaceDecoration = async (req: Request, res: Response) => {
       .catch((error: any) =>
         errorHandler({ error, functionName: "handlePlaceDecoration", message: `Error resizing ${spot}` }),
       );
-    console.log(
-      `[decor] Placed ${item.name} on ${spot}: asset ${spotAsset.id} at (${spotAsset.position?.x}, ${spotAsset.position?.y}), ` +
-        `picture ${imageUrl}, scale ${scale}`,
-    );
-
-    visitor
-      .updateDataObject(
-        {},
-        {
-          analytics: [{ analyticName: "toycoon_decor_placed", profileId, urlSlug, uniqueKey: `${profileId}_${spot}` }],
-        },
-      )
-      .catch((error: any) =>
-        errorHandler({ error, functionName: "handlePlaceDecoration", message: "Error tracking analytics" }),
-      );
 
     const placedDecorations = {
       ...visitorData.placedDecorations,
       [spot]: { ...visitorData.placedDecorations?.[spot], [urlSlug]: item.name },
     };
-    trackAnalytics({ credentials, events: [{ name: `decorPlacements-${spotType}` }], visitor });
-    saveBadgeProgress({
+    // The placement was saved with the lock; this only writes if a badge was earned
+    awardEarnedBadges({
       credentials,
       level: visitorInventory.level,
-      update: {},
       visitor,
       visitorData: {
         ...visitorData,

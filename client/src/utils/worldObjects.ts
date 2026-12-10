@@ -3,7 +3,6 @@ import { toCanonicalMaterialName } from "@shared/constants";
 
 // What the Main Scene's objects are called in the world, so instructions name exactly what players should walk to.
 // The gameplay pages use the same names as their titles.
-// TODO: confirm these match the in-world objects' names/signs with Lina
 export const WORLD_OBJECTS = {
   start: "Start Here sign",
   materials: "Materials Box",

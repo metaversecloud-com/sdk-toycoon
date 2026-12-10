@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-// From Lina (Topia). Drop <Confetti /> into any box with position: relative and it falls once when it appears.
+// Drop <Confetti /> into any box with position: relative and it falls once when it appears.
 const CONFETTI_COLORS = ["#f94144", "#f3722c", "#f8961e", "#f9c74f", "#90be6d", "#43aa8b", "#577590", "#a855f7"];
 
 // 24 pieces, each with its own random spot, delay, speed, spin, size and drift, picked once when it appears

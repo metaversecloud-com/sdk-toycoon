@@ -1,4 +1,4 @@
-// The metadata fields Lina sets on each ecosystem item in Topia. Values may arrive as strings, so they're converted to
+// The metadata fields set on each ecosystem item in Topia. Values may arrive as strings, so they're converted to
 // numbers when items are read (see structureEcosystemInventoryItem).
 export type MetadataType = {
   displayName?: string;

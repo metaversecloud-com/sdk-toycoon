@@ -1,4 +1,4 @@
-import { VisitorInterface } from "@rtsdk/topia";
+import { AnalyticType, VisitorInterface } from "@rtsdk/topia";
 import { Credentials } from "../types/index.js";
 import { errorHandler } from "./errorHandler.js";
 
@@ -6,9 +6,23 @@ import { errorHandler } from "./errorHandler.js";
 export type AnalyticsEventType = { name: string; incrementBy?: number };
 
 /**
- * Sends analytics events for the player, with no data change. Every event carries the player's profile id and the
- * world's URL slug, and uses the profile id as its unique key, so the dashboard shows a total and a count of distinct
- * players (the Monster Mash convention; see the Toycoon Analytics doc). Never throws and isn't meant to be awaited:
+ * Turns events into the SDK's analytics entries. Every event carries the player's profile id and the world's URL slug,
+ * and uses the profile id as its unique key, so the dashboard shows a total and a count of distinct players (see the
+ * Toycoon Analytics doc). Pass the result as the `analytics` option of a data-object write the action already makes,
+ * so the events cost no extra request.
+ */
+export const toAnalytics = ({ profileId, urlSlug }: Credentials, events: AnalyticsEventType[]): AnalyticType[] =>
+  events.map(({ name, incrementBy }) => ({
+    analyticName: name,
+    profileId,
+    urlSlug,
+    uniqueKey: profileId,
+    ...(incrementBy !== undefined && { incrementBy }),
+  }));
+
+/**
+ * Sends analytics events on their own, with no data change. Only for actions that make no other visitor write (e.g. a
+ * teleport); otherwise attach the events to that write with toAnalytics. Never throws and isn't meant to be awaited:
  * analytics must not slow down or fail what the player did.
  */
 export const trackAnalytics = ({
@@ -21,26 +35,12 @@ export const trackAnalytics = ({
   visitor: VisitorInterface;
 }) => {
   if (events.length === 0) return Promise.resolve();
-  const { profileId, urlSlug } = credentials;
 
-  return visitor
-    .updateDataObject(
-      {},
-      {
-        analytics: events.map(({ name, incrementBy }) => ({
-          analyticName: name,
-          profileId,
-          urlSlug,
-          uniqueKey: profileId,
-          ...(incrementBy !== undefined && { incrementBy }),
-        })),
-      },
-    )
-    .catch((error: any) =>
-      errorHandler({
-        error,
-        functionName: "trackAnalytics",
-        message: `Error tracking ${events.map(({ name }) => name).join(", ")}`,
-      }),
-    );
+  return visitor.updateDataObject({}, { analytics: toAnalytics(credentials, events) }).catch((error: any) =>
+    errorHandler({
+      error,
+      functionName: "trackAnalytics",
+      message: `Error tracking ${events.map(({ name }) => name).join(", ")}`,
+    }),
+  );
 };

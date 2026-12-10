@@ -14,6 +14,8 @@ export const SET_ERROR = "SET_ERROR";
 export const GAME_PATCHED = "GAME_PATCHED";
 // Clears the "Auto-Collector delivered" summary once the player has seen it
 export const AUTO_COLLECT_DISMISSED = "AUTO_COLLECT_DISMISSED";
+// Replaces just the player's own state with a GET /player-state response (leaves displays and ecosystem items alone)
+export const PLAYER_STATE_SYNCED = "PLAYER_STATE_SYNCED";
 
 /**
  * A targeted change to game state: only the listed timers/items/fields are touched, so several actions in flight at

@@ -1,8 +1,9 @@
 import { Request, Response } from "express";
-import { getActiveBooster, getMaterialCap, getTimerSeconds } from "@shared/constants/index.js"; // AUTO-COLLECTOR: getActiveBooster added
+import { getActiveBooster, getMaterialCap, getTimerSeconds } from "@shared/constants/index.js";
 import { getMaterialBinState } from "@shared/utils/getMaterialBinState.js";
 import {
   awardBonusXp,
+  awardEarnedBadges,
   collectFromBin,
   errorHandler,
   getBoothIndex,
@@ -10,8 +11,7 @@ import {
   getInventoryItems,
   initializeVisitorData,
   requireBoothInWorld,
-  saveBadgeProgress,
-  trackAnalytics,
+  toAnalytics,
 } from "@utils/index.js";
 import { VisitorInventoryItemType } from "../types/index.js";
 
@@ -33,7 +33,7 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
     ]);
     const booth = await requireBoothInWorld(credentials, visitorData, "collecting materials", booths);
 
-    // AUTO-COLLECTOR: manual Collect All is off while it runs, since it collects every station itself
+    // Manual Collect All is off while an Auto-Collector runs, since it collects every station itself
     if (getActiveBooster(visitorData.activeBoosters, "auto_collect")) {
       throw "Your Auto-Collector is handling your stations right now.";
     }
@@ -54,17 +54,29 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
     if (readyBins.length === 0) throw "Nothing is ready to collect yet.";
 
     // ----- 3. Collect one unit from each, one at a time: each collect writes the same visitor record -----
+    // Each bin's lock write also saves the running collect counter and that unit's analytics (the first one also
+    // counts the Collect All use), so the batch makes no writes beyond the locks themselves
     const collected: { [materialId: string]: VisitorInventoryItemType } = {};
+    let materialsCollected = visitorData.materialsCollected || 0;
     for (const material of readyBins) {
+      const isFirst = Object.keys(collected).length === 0;
       try {
         const result = await collectFromBin({
+          alsoWrite: { materialsCollected: materialsCollected + 1 },
+          analytics: toAnalytics(credentials, [
+            { name: "materialCollects", incrementBy: 1 },
+            ...(isFirst ? [{ name: "collectAllUses" }] : []),
+          ]),
           credentials,
           generationStartedAt: visitorData.materialGenerationStartedAt[material.name]!,
           material,
           visitor,
           visitorData,
         });
-        if (result.status === "collected") collected[material.id] = result.item;
+        if (result.status === "collected") {
+          collected[material.id] = result.item;
+          materialsCollected += 1;
+        }
       } catch (error) {
         errorHandler({ error, functionName: "handleCollectAllMaterials", message: `Error collecting ${material.name}` });
       }
@@ -79,18 +91,12 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
         ? await awardBonusXp({ amount: xpEarned, boothKeyAssetId: booth.keyAssetId, credentials, visitor, visitorData })
         : null;
 
-    // ----- 5. Analytics and badge progress (best effort) -----
-    trackAnalytics({
-      credentials,
-      events: [{ name: "materialCollects", incrementBy: Object.keys(collected).length }, { name: "collectAllUses" }],
-      visitor,
-    });
-    saveBadgeProgress({
+    // ----- 5. Badges (best effort; writes only if one was earned) -----
+    awardEarnedBadges({
       credentials,
       level: xpResult?.level ?? visitorInventory.level,
-      update: { materialsCollected: (visitorData.materialsCollected || 0) + Object.keys(collected).length },
       visitor,
-      visitorData,
+      visitorData: { ...visitorData, materialsCollected },
     });
 
     return res.json({ success: true, collected, xpResult });

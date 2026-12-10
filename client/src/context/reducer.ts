@@ -4,6 +4,7 @@ import {
   AutoCollectSummaryType,
   InitialState,
   GAME_PATCHED,
+  PLAYER_STATE_SYNCED,
   SET_ERROR,
   SET_GAME_STATE,
   SET_HAS_INTERACTIVE_PARAMS,
@@ -50,6 +51,14 @@ const globalReducer = (state: InitialState, action: ActionType) => {
         // Auto-Collector delivery from this load (if any) is added to the summary the player hasn't seen yet
         autoCollectAway: mergeAutoCollect(state.autoCollectAway, payload.autoCollect),
         error: "",
+      };
+    case PLAYER_STATE_SYNCED:
+      return {
+        ...state,
+        visitorData: payload.visitorData,
+        visitorInventory: payload.visitorInventory,
+        timerSpeed: payload.timerSpeed,
+        serverTimeOffset: payload.serverTime ? payload.serverTime - Date.now() : (state.serverTimeOffset ?? 0),
       };
     case AUTO_COLLECT_DISMISSED:
       return { ...state, autoCollectAway: undefined };

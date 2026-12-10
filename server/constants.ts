@@ -25,13 +25,12 @@ export const MAIN_SCENE_UNIQUE_NAME = "toycoon_start";
 // The Main Scene's gameplay stations, one per step on the Start Here sign (POST /teleport/<station>). Each teleport lands
 // next to the station's asset and opens its page in the drawer (path null = just teleport). A station may go by more
 // than one unique name (the first one found is used): the Decorations shop was first named toycoon_shop.
-// TODO: confirm with Lina that each station asset has one of these unique names in every world
 export const STATIONS = {
   materials: { uniqueNames: ["toycoon_materials"], path: "/materials", title: "Materials Box" },
   assembly: { uniqueNames: ["toycoon_assembly"], path: "/workshop", title: "Toy Assembly" },
   cashier: { uniqueNames: ["toycoon_cashier"], path: "/sell", title: "Cashier" },
   shop: { uniqueNames: ["toycoon_decorations", "toycoon_shop"], path: "/decorations", title: "Decorations" },
-  // TODO: confirm the booster prop's unique name with Lina
+  // TODO: confirm the booster prop's unique name
   boosters: { uniqueNames: ["toycoon_boosters"], path: "/boosters", title: "Boosters" },
 } as const;
 
@@ -44,6 +43,10 @@ export const TELEPORT_Y_OFFSET = 140;
 
 // Owned booths with no owner interaction for this long are released by clearInactiveBooths
 export const INACTIVE_BOOTH_THRESHOLD_MS = 14 * 24 * 60 * 60 * 1000;
+
+// An owner's booth activity timestamp is refreshed at most this often (it only needs to be accurate to well within
+// the inactivity threshold above)
+export const BOOTH_ACTIVITY_WRITE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 // How many booths to clear in parallel during bulk admin operations
 export const CLEAR_BOOTHS_CONCURRENCY = 10;

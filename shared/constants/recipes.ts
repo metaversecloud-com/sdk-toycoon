@@ -161,7 +161,7 @@ export const getCraftedToyItem = <T extends { name: string; displayName?: string
   });
 /* ---------------------------------------------------------------------------------------------------------
  * DECORATION TOYS
- * Lina's decoration-only color of each toy (2026-11-19). They're sold at Decorations and never crafted; the crafted
+ * The decoration-only color of each toy. They're sold at Decorations and never crafted; the crafted
  * toys (Rocking Horse, Brown Teddy Bear, Black Train) are only for crafting and selling.
  * ------------------------------------------------------------------------------------------------------- */
 export const DECOR_TOY_COLORS: { [recipeId in ToyTypeId]: string } = {

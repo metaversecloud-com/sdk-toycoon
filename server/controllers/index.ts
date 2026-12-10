@@ -9,6 +9,7 @@ export * from "./handleCollectToy.js";
 export * from "./handleCraftToy.js";
 export * from "./handleGetGameState.js";
 export * from "./handleGetLeaderboard.js";
+export * from "./handleGetPlayerState.js";
 export * from "./handlePlaceDecoration.js";
 export * from "./handlePurchaseBooster.js";
 export * from "./handlePurchaseDecorations.js";

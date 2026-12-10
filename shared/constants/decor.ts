@@ -17,7 +17,7 @@ export const DECOR_SPOTS: { [spot: string]: DecorSlotType } = {
 };
 
 // Toys on the toy spots are sized to fit inside this box (world pixels, keeping their proportions), and an empty toy
-// spot shows the app's transparent picture of the same size. Amanda picked 80px in a real booth (2026-10-25).
+// spot shows the app's transparent picture of the same size. 80px was chosen by testing in a real booth.
 export const TOY_SPOT_SIZE = 80;
 
 // Each spot's name as players see it ("Nothing is on the Rug spot.")
@@ -43,8 +43,8 @@ export const SIGN_UNIQUE_NAME = "toycoon_sign";
 export const UNCLAIMED_SIGN_TEXT = "Claim Me!";
 export const getClaimedSignText = (displayName: string) => `${displayName || "My"}'s Display`;
 
-// The level a decoration unlocks at when its metadata doesn't set unlockLevel, by the start of its name (Lina's items
-// are named like "Rug Pink"). From Angel's decorations work; confirm against Lina's real item names.
+// The level a decoration unlocks at when its metadata doesn't set unlockLevel, by the start of its name (items
+// are named like "Rug Pink"). Confirm against the real ecosystem item names.
 const DECOR_UNLOCK_LEVELS: { namePrefix: string; unlockLevel: number }[] = [
   { namePrefix: "Teddy Bear", unlockLevel: 2 },
   { namePrefix: "Rug", unlockLevel: 2 },
@@ -59,7 +59,6 @@ export const getDecorUnlockLevel = (itemName: string) =>
     ?.unlockLevel ?? 1;
 
 // Price for a decoration whose ecosystem item has no cost set yet.
-// TODO: replace with Lina's prices (each item's metadata.cost)
 export const DEFAULT_DECOR_COST = 10;
 
 type DecorItemType = { type?: string; slot?: string; name: string; cost?: number; layerUrl?: string; icon?: string };
@@ -96,7 +95,7 @@ export const getDecorSlotType = (item: DecorItemType): DecorSlotType | null => {
 // A decoration's price in Toy Tokens: its metadata cost, or DEFAULT_DECOR_COST until one is set
 export const getDecorPrice = (item: DecorItemType) => item.cost || DEFAULT_DECOR_COST;
 
-// Lina's booth pictures for rugs, awnings, and lights (made to fit the booth): booth-<kind>-<color>.png, e.g.
+// The booth pictures for rugs, awnings, and lights (made to fit the booth): booth-<kind>-<color>.png, e.g.
 // booth-rug-pink.png. The colors she uploaded, by kind (2026-10-26).
 export const DECOR_IMAGE_BASE_URL = "https://sdk-toycoon.s3.us-east-1.amazonaws.com";
 export const DECOR_IMAGE_COLORS: { [slotType in DecorSlotType]?: string[] } = {
@@ -105,7 +104,7 @@ export const DECOR_IMAGE_COLORS: { [slotType in DecorSlotType]?: string[] } = {
   rug: ["blue", "green", "pink"],
 };
 
-// What each kind of spot shows with nothing on it (Lina's pictures, same sizes as the decorations that go there)
+// What each kind of spot shows with nothing on it (same sizes as the decorations that go there)
 export const DECOR_EMPTY_IMAGES: { [slotType in DecorSlotType]: string } = {
   awning: `${DECOR_IMAGE_BASE_URL}/awning-empty.png`,
   lights: `${DECOR_IMAGE_BASE_URL}/lights-empty.png`,
@@ -117,7 +116,7 @@ export const DECOR_EMPTY_IMAGES: { [slotType in DecorSlotType]: string } = {
 export const getEmptySpotImage = (spot: string) => DECOR_EMPTY_IMAGES[DECOR_SPOTS[spot]];
 
 /**
- * The picture shown on a spot: the item's layerUrl if set; otherwise, for rugs, awnings, and lights, Lina's booth
+ * The picture shown on a spot: the item's layerUrl if set; otherwise, for rugs, awnings, and lights, the booth
  * picture in the color named in the item ("Rug Pink" / "Pink Rug" → booth-rug-pink.png, "Multi-Color Lights" →
  * booth-lights-multicolor.png); otherwise (toys, unknown colors) the item's inventory image.
  */

@@ -1,32 +1,30 @@
-import { Credentials, IDroppedAsset } from "../../types/index.js";
+import { Credentials } from "../../types/index.js";
 import { standardizeError } from "../standardizeError.js";
-import { getLeaderboardAsset } from "./getLeaderboardAsset.js";
+import { forgetLeaderboardAsset, getLeaderboardAssetForWrite } from "./getLeaderboardAsset.js";
 import { LeaderboardStatsType, serializeLeaderboardEntry } from "./leaderboardEntries.js";
 
 /**
  * Upserts the visitor's row on this world's leaderboard. Call after anything that changes XP, level, or toys
- * crafted (e.g. Angel's craft and sell flows). Skips the write when nothing changed.
- * Pass keyAsset if the caller already has the leaderboard asset loaded to avoid refetching it.
+ * crafted. Writes the row directly (dot-path, so concurrent updates from different players don't overwrite each other)
+ * without reading the leaderboard first: once the world's Start Here asset is known, this is a single request.
  * Returns the stored entry string.
  */
 export const updateLeaderboardEntry = async ({
   credentials,
-  keyAsset,
   stats,
 }: {
   credentials: Credentials;
-  keyAsset?: IDroppedAsset;
   stats: Omit<LeaderboardStatsType, "displayName">;
 }): Promise<string> => {
   try {
-    const { displayName, profileId } = credentials;
-    const leaderboardAsset = keyAsset || (await getLeaderboardAsset(credentials));
-
+    const { displayName, profileId, urlSlug } = credentials;
     const entry = serializeLeaderboardEntry({ displayName, ...stats });
-    if (leaderboardAsset.dataObject?.leaderboard?.[profileId] === entry) return entry;
 
-    // Dot-path write so concurrent updates from different players don't overwrite each other
-    await leaderboardAsset.updateDataObject({ [`leaderboard.${profileId}`]: entry }, {});
+    const leaderboardAsset = await getLeaderboardAssetForWrite(credentials);
+    await leaderboardAsset.updateDataObject({ [`leaderboard.${profileId}`]: entry }, {}).catch((error: unknown) => {
+      forgetLeaderboardAsset(urlSlug);
+      throw error;
+    });
 
     return entry;
   } catch (error) {

@@ -3,11 +3,16 @@ import request from "supertest";
 
 import router from "../routes.js";
 
-// Topia-facing utils are mocked; getCredentials, errorHandler and getOwnedBoothSceneDropId are the real ones.
+// Topia-facing utils are mocked; getCredentials, errorHandler, getOwnedBoothSceneDropId, toAnalytics and
+// rankLeaderboard are the real ones.
 jest.mock("@utils/index.js", () => ({
   errorHandler: jest.requireActual("../utils/errorHandler").errorHandler,
   getCredentials: jest.requireActual("../utils/getCredentials").getCredentials,
   getOwnedBoothSceneDropId: jest.requireActual("../utils/booths/getOwnedBoothSceneDropId").getOwnedBoothSceneDropId,
+  toAnalytics: jest.requireActual("../utils/trackAnalytics").toAnalytics,
+  rankLeaderboard: jest.requireActual("../utils/leaderboard/leaderboardEntries").rankLeaderboard,
+  getLeaderboardAsset: jest.fn(),
+  markBoothActive: jest.fn(),
   initializeVisitorData: jest.fn(),
   getBoothIndex: jest.fn(),
   getInventoryItems: jest.fn(),
@@ -17,7 +22,6 @@ jest.mock("@utils/index.js", () => ({
   saveBadgeProgress: jest.fn(),
   trackAnalytics: jest.fn(),
   getOpenAnalytics: jest.fn(),
-  DroppedAsset: { create: jest.fn() },
 }));
 
 const mockUtils = jest.mocked(require("@utils/index.js"));
@@ -58,10 +62,9 @@ const setUpWorld = () => {
     "booth-theirs": { keyAssetId: "key-theirs", ownerId: "profile-other" },
     "booth-free": { keyAssetId: "key-free", ownerId: null },
   };
-  const ownedBoothAsset = { updateDataObject: jest.fn().mockResolvedValue({}) };
 
   mockUtils.initializeVisitorData.mockResolvedValue({ visitor, visitorData, visitorInventory });
-  mockUtils.getBoothIndex.mockResolvedValue({ booths, worldData: { timerSpeed: "fast", boothsFullAlert: { at: 1 } } });
+  mockUtils.getBoothIndex.mockResolvedValue({ booths, worldData: { timerSpeed: 2, boothsFullAlert: { at: 1 } } });
   mockUtils.getInventoryItems.mockResolvedValue(ecosystem);
   mockUtils.settleAutoCollect.mockResolvedValue(null);
   mockUtils.getBoothData.mockResolvedValue({
@@ -69,10 +72,9 @@ const setUpWorld = () => {
     boothData: { ownerId: "profile-other", ownerDisplayName: "Other", level: 2, claimDate: 123 },
   });
   mockUtils.getBoothOwnerStats.mockResolvedValue({ toysCrafted: 4 });
-  mockUtils.getOpenAnalytics.mockReturnValue([]);
-  mockUtils.DroppedAsset.create.mockReturnValue(ownedBoothAsset);
+  mockUtils.getOpenAnalytics.mockReturnValue([{ name: "appOpens" }]);
 
-  return { visitorData, visitorInventory, ownedBoothAsset };
+  return { visitor, visitorData, visitorInventory };
 };
 
 describe("routes", () => {
@@ -88,7 +90,7 @@ describe("routes", () => {
   });
 
   test("GET /game-state returns the visitor's booth, the clicked booth and the ecosystem items", async () => {
-    const { visitorData, visitorInventory, ownedBoothAsset } = setUpWorld();
+    const { visitorData, visitorInventory } = setUpWorld();
 
     const res = await request(makeApp()).get("/api/game-state").query(baseCreds);
 
@@ -112,7 +114,7 @@ describe("routes", () => {
       availableBoothCount: 1,
       isAdmin: false,
       boothsFullAlert: null, // admins only
-      timerSpeed: "fast",
+      timerSpeed: 2,
       autoCollect: null,
     });
 
@@ -121,17 +123,64 @@ describe("routes", () => {
     expect(mockUtils.getBoothData).toHaveBeenCalledWith(credentials, "key-theirs", "booth-theirs");
     expect(mockUtils.getBoothOwnerStats).toHaveBeenCalledWith(credentials, "profile-other");
 
-    // Opening the app counts as activity on the visitor's own booth.
-    expect(mockUtils.DroppedAsset.create).toHaveBeenCalledWith("key-mine", "my-world", {
-      credentials: expect.objectContaining({ assetId: "key-mine" }),
+    // Opening the app counts as activity on the visitor's own booth (the clicked booth is someone else's, so no stored
+    // timestamp or asset is passed along).
+    expect(mockUtils.markBoothActive).toHaveBeenCalledWith({
+      boothAsset: null,
+      credentials,
+      keyAssetId: "key-mine",
+      storedTimestamp: undefined,
     });
-    expect(ownedBoothAsset.updateDataObject).toHaveBeenCalledWith({ lastInteractionTimestamp: expect.any(Number) }, {});
 
-    // Badge progress: today is a day played and the other player's shop counts as visited.
+    // Badge progress (today is a day played, the other player's shop counts as visited) and the open analytics are
+    // saved together, in one write.
     const today = new Date().toISOString().slice(0, 10);
+    expect(mockUtils.saveBadgeProgress).toHaveBeenCalledTimes(1);
     expect(mockUtils.saveBadgeProgress).toHaveBeenCalledWith(
-      expect.objectContaining({ level: 3, update: { [`daysPlayed.${today}`]: true, "shopsVisited.profile-other": true } }),
+      expect.objectContaining({
+        level: 3,
+        update: { [`daysPlayed.${today}`]: true, "shopsVisited.profile-other": true },
+        analytics: [{ analyticName: "appOpens", profileId: "profile-me", urlSlug: "my-world", uniqueKey: "profile-me" }],
+      }),
     );
+  });
+
+  test("GET /player-state returns the player's own state and settles the Auto-Collector, without reading displays", async () => {
+    const { visitorData, visitorInventory } = setUpWorld();
+    mockUtils.settleAutoCollect.mockResolvedValue({ unitsCollected: 2, xpEarned: 10, levelsGained: [] });
+
+    const res = await request(makeApp()).get("/api/player-state").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      success: true,
+      visitorData,
+      visitorInventory,
+      timerSpeed: 2,
+      serverTime: expect.any(Number),
+      autoCollect: { unitsCollected: 2, xpEarned: 10, levelsGained: [] },
+    });
+    expect(mockUtils.settleAutoCollect).toHaveBeenCalledWith(expect.objectContaining({ boothKeyAssetId: "key-mine" }));
+    // None of the page-open work: no display read, no activity write, no badge progress or analytics
+    expect(mockUtils.getBoothData).not.toHaveBeenCalled();
+    expect(mockUtils.markBoothActive).not.toHaveBeenCalled();
+    expect(mockUtils.saveBadgeProgress).not.toHaveBeenCalled();
+  });
+
+  test("GET /leaderboard ranks the stored rows without loading or writing the visitor", async () => {
+    mockUtils.getLeaderboardAsset.mockResolvedValue({
+      dataObject: { leaderboard: { "profile-other": "Other|500|2|3", "profile-me": "Me|900|3|5" } },
+    });
+
+    const res = await request(makeApp()).get("/api/leaderboard").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body.leaderboard.map(({ profileId }: { profileId: string }) => profileId)).toEqual([
+      "profile-me",
+      "profile-other",
+    ]);
+    expect(res.body.myEntry).toMatchObject({ profileId: "profile-me", rank: 1, totalXp: 900 });
+    expect(mockUtils.initializeVisitorData).not.toHaveBeenCalled();
   });
 
   test("GET /game-state answers with the error when loading the visitor fails", async () => {

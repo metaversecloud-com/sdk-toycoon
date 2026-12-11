@@ -93,7 +93,7 @@ variable "topia_prod_ecs" {
     workspace still has a policy attached to it.
   EOT
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "developer_role_arn" {

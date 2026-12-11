@@ -1,59 +1,149 @@
 import { Request, Response } from "express";
-import { errorHandler, getCredentials, getDroppedAsset, getVisitor, World } from "@utils/index.js";
-import axios from "axios";
+import {
+  errorHandler,
+  getBoothData,
+  getBoothIndex,
+  getBoothOwnerStats,
+  getOpenAnalytics,
+  getCredentials,
+  getInventoryItems,
+  getOwnedBoothSceneDropId,
+  initializeVisitorData,
+  markBoothActive,
+  saveBadgeProgress,
+  settleAutoCollect,
+  toAnalytics,
+} from "@utils/index.js";
+import { DroppedAssetInterface } from "@rtsdk/topia";
+import { getTimerMultiplier, MAX_SHOPS_VISITED_TRACKED } from "@shared/constants/index.js";
+import { GameStateResponseType, TargetBoothType } from "@shared/types/BoothTypes.js";
 
+/**
+ * Everything a page needs when it opens (GET /game-state), in one request:
+ * - the player's data object and inventory, and every ecosystem item the pages show (materials, toys, decor, boosters,
+ *   badges)
+ * - which display the player owns in this world, and the display they clicked (if any): claimed? by whom? their stats?
+ * - world settings: timer speed, open display count, and (admins only) the all-displays-full alert
+ * Opening the app also settles a running Auto-Collector, marks the player's display as active, counts today as a day
+ * played (and a visit to someone else's display), and sends the open analytics when the page sends its name (?page=).
+ * Optional query flags: forceRefreshBooths (rebuild the display index), forceRefreshInventory (skip the item cache).
+ */
 export const handleGetGameState = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { assetId, displayName, interactiveNonce, interactivePublicKey, profileId, urlSlug, visitorId } = credentials;
+    const { profileId, sceneDropId, urlSlug } = credentials;
+    const forceRefreshBooths = req.query.forceRefreshBooths === "true";
+    const forceRefreshInventory = req.query.forceRefreshInventory === "true";
 
-    const droppedAsset = await getDroppedAsset(credentials);
+    const [{ visitor, visitorData, visitorInventory }, { booths, worldData }] = await Promise.all([
+      initializeVisitorData(credentials, { forceRefreshInventory, shouldGetVisitorDetails: true }),
+      getBoothIndex(credentials, forceRefreshBooths),
+    ]);
+    // Cached (and already refreshed above if forced), so this doesn't cost an extra API call
+    const { ecosystemBoosters, ecosystemBadges, ecosystemDecorations, ecosystemMaterials, ecosystemToys } = await getInventoryItems(credentials);
+    const ownedBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
+    const autoCollect = await settleAutoCollect({
+      boothKeyAssetId: ownedBoothSceneDropId ? booths[ownedBoothSceneDropId].keyAssetId : "",
+      credentials,
+      ecosystemMaterials,
+      timerSpeed: worldData?.timerSpeed,
+      visitor,
+      visitorData,
+      visitorInventory,
+    });
 
-    const world = World.create(urlSlug, { credentials });
-    world.triggerParticle({ name: "Sparkle", duration: 3, position: droppedAsset.position }).catch((error: any) =>
-      errorHandler({
-        error,
-        functionName: "handleGetGameState",
-        message: "Error triggering particle effects",
-      }),
-    );
+    let targetBooth: TargetBoothType | null = null;
+    let ownedBoothAsset: DroppedAssetInterface | null = null;
+    let ownedBoothTimestamp: number | undefined; // the owner's stored activity time, when their booth was just read
+    let visitedOwnerId: string | null = null; // whose display this is, when it's someone else's
+    const targetEntry = sceneDropId ? booths[sceneDropId] : undefined;
 
-    const { visitor } = await getVisitor(credentials, true);
-    const { isAdmin } = visitor;
+    if (targetEntry) {
+      const { boothAsset, boothData } = await getBoothData(credentials, targetEntry.keyAssetId, sceneDropId);
+      const isOwnedByVisitor = !!boothData.ownerId && boothData.ownerId === profileId;
 
-    try {
-      await axios.post(
-        `${process.env.LEADERBOARD_BASE_URL || "http://v2lboard0-prod-topia.topia-rtsdk.com"}/api/dropped-asset/increment-player-stats?assetId=${assetId}&displayName=${displayName}&interactiveNonce=${interactiveNonce}&interactivePublicKey=${interactivePublicKey}&profileId=${profileId}&urlSlug=${urlSlug}&visitorId=${visitorId}`,
-        {
-          publicKey: interactivePublicKey,
-          secret: process.env.INTERACTIVE_SECRET,
-          profileId,
-          displayName,
-          incrementBy: 1,
-        },
-      );
-    } catch (error) {
-      errorHandler({
-        error,
-        functionName: "handleGetGameState",
-        message: "Error posting player stats to Leaderboard",
+      targetBooth = {
+        sceneDropId,
+        isClaimed: !!boothData.ownerId,
+        isOwnedByVisitor,
+        ownerDisplayName: boothData.ownerDisplayName,
+        level: boothData.level,
+        claimDate: boothData.claimDate,
+        ownerStats: boothData.ownerId && !isOwnedByVisitor ? await getBoothOwnerStats(credentials, boothData.ownerId) : null,
+      };
+
+      if (isOwnedByVisitor) {
+        ownedBoothAsset = boothAsset;
+        ownedBoothTimestamp = boothData.lastInteractionTimestamp;
+      } else visitedOwnerId = boothData.ownerId;
+    }
+
+    // Any app open by an owner (booth, Main Scene, gameplay drawer) counts as activity for their booth's 14-day
+    // inactivity check (refreshed every few hours at most). Not awaited: the page shouldn't wait on it.
+    if (ownedBoothSceneDropId) {
+      markBoothActive({
+        boothAsset: ownedBoothAsset,
+        credentials,
+        keyAssetId: booths[ownedBoothSceneDropId].keyAssetId,
+        storedTimestamp: ownedBoothTimestamp,
       });
     }
 
-    await world.fireToast({ title: "Nice Work!", text: "You've successfully completed the task!" }).catch((error) =>
-      errorHandler({
-        error,
-        functionName: "handleGetGameState",
-        message: "Error firing toast in world",
-      }),
-    );
+    // Badge progress: today counts as a day played, and opening someone else's display counts as visiting their shop.
+    // Saved in one write with the open analytics. Also catches up on any badge already earned (e.g. one just added to
+    // the ecosystem). Runs after the reply.
+    const badgeUpdate: { [path: string]: boolean } = {};
+    const today = new Date().toISOString().slice(0, 10); // UTC "YYYY-MM-DD"
+    if (!visitorData.daysPlayed?.[today]) badgeUpdate[`daysPlayed.${today}`] = true;
+    if (
+      visitedOwnerId &&
+      !visitorData.shopsVisited?.[visitedOwnerId] &&
+      Object.keys(visitorData.shopsVisited || {}).length < MAX_SHOPS_VISITED_TRACKED
+    ) {
+      badgeUpdate[`shopsVisited.${visitedOwnerId}`] = true;
+    }
+    const openAnalytics = getOpenAnalytics({
+      daysPlayed: visitorData.daysPlayed,
+      page: typeof req.query.page === "string" ? req.query.page : undefined,
+      targetBooth,
+      today,
+    });
+    saveBadgeProgress({
+      analytics: toAnalytics(credentials, openAnalytics),
+      credentials,
+      level: visitorInventory.level,
+      update: badgeUpdate,
+      visitor,
+      visitorData,
+    });
 
-    return res.json({ droppedAsset, isAdmin, success: true });
+    const isAdmin = !!visitor.isAdmin;
+
+    const gameState: GameStateResponseType = {
+      visitorData,
+      visitorInventory,
+      ecosystemBoosters,
+      ecosystemMaterials,
+      ecosystemToys,
+      ecosystemDecorations,
+      ecosystemBadges,
+      ownsBoothInThisWorld: !!ownedBoothSceneDropId,
+      ownedBoothSceneDropId,
+      targetBooth,
+      availableBoothCount: Object.values(booths).filter(({ ownerId }) => !ownerId).length,
+      isAdmin,
+      boothsFullAlert: isAdmin ? worldData?.boothsFullAlert || null : null,
+      timerSpeed: getTimerMultiplier(worldData?.timerSpeed),
+      serverTime: Date.now(),
+      autoCollect,
+    };
+
+    return res.json({ ...gameState, success: true });
   } catch (error) {
     return errorHandler({
       error,
-      functionName: "getDroppedAssetDetails",
-      message: "Error getting dropped asset instance and data object",
+      functionName: "handleGetGameState",
+      message: "Error getting game state",
       req,
       res,
     });

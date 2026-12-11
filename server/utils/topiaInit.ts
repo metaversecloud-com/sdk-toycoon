@@ -12,6 +12,8 @@ import {
   WorldActivityFactory,
 } from "@rtsdk/topia";
 
+// The Topia SDK client for this app, built from the .env keys. Every SDK call goes through one of the factories below
+// (e.g. World.create, Visitor.get); controllers import them from @utils.
 const config = {
   apiDomain: process.env.INSTANCE_DOMAIN || "api.topia.io",
   apiProtocol: process.env.INSTANCE_PROTOCOL || "https",

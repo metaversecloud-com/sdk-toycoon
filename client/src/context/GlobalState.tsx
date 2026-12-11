@@ -2,6 +2,7 @@ import { PropsWithChildren } from "react";
 import { GlobalDispatchContext, GlobalStateContext } from "./GlobalContext";
 import { ActionType, InitialState } from "./types";
 
+// Puts the state and dispatch from GlobalProvider into their two contexts
 const GlobalState: React.FC<PropsWithChildren & {
   initialState: InitialState;
   dispatch: React.Dispatch<ActionType>;

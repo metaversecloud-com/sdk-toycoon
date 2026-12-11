@@ -1,5 +1,6 @@
 import fs from "fs";
 
+// The server's version from its package.json, reported by GET /api/system/health
 export const getVersion = () => {
   try {
     const packageJsonContent = fs.readFileSync("./package.json", "utf8");

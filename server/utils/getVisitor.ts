@@ -1,53 +1,54 @@
 import { VisitorInterface } from "@rtsdk/topia";
 import { Visitor } from "./topiaInit.js";
-import { Credentials } from "../types/index.js";
+import { Credentials, VisitorDataObjectType } from "../types/index.js";
+import { DEFAULT_VISITOR_DATA } from "../constants.js";
 import { standardizeError } from "./standardizeError.js";
-import { VisitorDataObjectType } from "@shared/types/VisitorData.js";
 
+/**
+ * The visitor as an SDK object, without reading their data object. Visitor.create makes no API call; Visitor.get
+ * (shouldGetVisitorDetails) fetches their details, such as isAdmin. Throws "Not in world" if they've left.
+ */
+export const getVisitorInstance = async (credentials: Credentials, shouldGetVisitorDetails = false) => {
+  const { urlSlug, visitorId } = credentials;
+  const visitor: VisitorInterface = shouldGetVisitorDetails
+    ? await Visitor.get(visitorId, urlSlug, { credentials })
+    : await Visitor.create(visitorId, urlSlug, { credentials });
+  if (!visitor) throw "Not in world";
+  return visitor;
+};
+
+/**
+ * Guarantees the visitor's data object has every default field before anything updates it (see getVisitor).
+ */
+export const ensureVisitorData = async (visitor: VisitorInterface, credentials: Credentials) => {
+  const dataObject = ((await visitor.fetchDataObject()) || {}) as Partial<VisitorDataObjectType>;
+  const lockId = `visitor_data_init_${credentials.profileId}_${Math.floor(Date.now() / 60000) * 60000}`;
+
+  const missingDefaults = Object.fromEntries(
+    Object.entries(DEFAULT_VISITOR_DATA).filter(([key]) => dataObject[key as keyof VisitorDataObjectType] === undefined),
+  );
+
+  if (Object.keys(dataObject).length === 0) {
+    await visitor.setDataObject(DEFAULT_VISITOR_DATA, { lock: { lockId, releaseLock: true } });
+  } else if (Object.keys(missingDefaults).length > 0) {
+    await visitor.updateDataObject(missingDefaults, { lock: { lockId, releaseLock: true } });
+  }
+
+  return { ...DEFAULT_VISITOR_DATA, ...dataObject } as VisitorDataObjectType;
+};
+
+/**
+ * Fetches the visitor and guarantees their data object has every default field before anything updates it.
+ * - Empty record (first visit): setDataObject with DEFAULT_VISITOR_DATA
+ * - Existing record missing fields: updateDataObject with only the missing defaults, so nothing already saved
+ *   (booth ownership, placed decor, counters) is overwritten — setDataObject would wipe the whole record
+ * Pass shouldGetVisitorDetails when you need visitor details such as isAdmin (uses Visitor.get).
+ */
 export const getVisitor = async (credentials: Credentials, shouldGetVisitorDetails = false) => {
   try {
-    const { sceneDropId, urlSlug, visitorId } = credentials;
-
-    let visitor: VisitorInterface;
-    if (shouldGetVisitorDetails) visitor = await Visitor.get(visitorId, urlSlug, { credentials });
-    else visitor = await Visitor.create(visitorId, urlSlug, { credentials });
-
-    if (!visitor) throw "Not in world";
-
-    const dataObject = (await visitor.fetchDataObject()) as VisitorDataObjectType;
-
-    const lockId = `${sceneDropId}-${new Date(Math.round(new Date().getTime() / 60000) * 60000)}`;
-    if (!dataObject) {
-      await visitor.setDataObject(
-        {
-          [`${urlSlug}-${sceneDropId}`]: { dateStarted: new Date().getTime() },
-        },
-        { lock: { lockId, releaseLock: true } },
-      );
-    } else if (!dataObject[`${urlSlug}-${sceneDropId}`]) {
-      await visitor.updateDataObject(
-        { [`${urlSlug}-${sceneDropId}`]: { dateStarted: new Date().getTime() } },
-        { lock: { lockId, releaseLock: true } },
-      );
-    }
-
-    await visitor.fetchInventoryItems();
-    let visitorInventory: { [key: string]: { id: string; icon: string; name: string } } = {};
-
-    for (const visitorItem of visitor.inventoryItems) {
-      const { id, status, item } = visitorItem;
-      const { name, type, image_url = "" } = item || {};
-
-      if (status === "ACTIVE" && type === "BADGE") {
-        visitorInventory[name] = {
-          id,
-          icon: image_url,
-          name,
-        };
-      }
-    }
-
-    return { visitor, visitorInventory };
+    const visitor = await getVisitorInstance(credentials, shouldGetVisitorDetails);
+    const visitorData = await ensureVisitorData(visitor, credentials);
+    return { visitor, visitorData };
   } catch (error) {
     throw standardizeError(error);
   }

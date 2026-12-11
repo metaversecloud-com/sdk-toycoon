@@ -27,3 +27,1801 @@
  *
  * See `.ai/style-guide.md` for the full convention.
  */
+
+/* ===================== Toycoon: Materials workshop ===================== */
+
+/*
+ * Full-bleed: the wall-and-floor background fills the whole drawer (the page itself), with no white frame or card
+ * around it (Shelby, 2026-11). The wall band is 16px taller than the 150px it used to be inside the card, to make up
+ * for PageContainer's 16px top padding, so each sign still sits on the wall.
+ */
+html {
+  min-height: 100%;
+  color: var(--tc-ink);
+  background:
+    /* linear-gradient(to bottom, var(--tc-wall) 0, var(--tc-wall-shade) 156px, transparent 156px), */
+    repeating-linear-gradient(
+      90deg,
+      var(--tc-floor-1) 0,
+      var(--tc-floor-1) 44px,
+      var(--tc-floor-seam) 44px,
+      var(--tc-floor-seam) 46px,
+      var(--tc-floor-2) 46px,
+      var(--tc-floor-2) 90px,
+      var(--tc-floor-seam) 90px,
+      var(--tc-floor-seam) 92px
+    );
+  background-color: var(--tc-floor-1);
+}
+
+/* One background for the whole drawer: the body stays see-through so it doesn't start the pattern over */
+body {
+  background: transparent;
+}
+
+.tc-workshop {
+  position: relative;
+  color: var(--tc-ink);
+}
+
+.tc-workshop__top {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.tc-sign {
+  margin: 0;
+  padding: 8px 28px;
+  border-radius: 12px;
+  border: 3px solid var(--tc-wood-dark);
+  background: linear-gradient(var(--tc-cream), var(--tc-cream-edge));
+  color: var(--tc-wood);
+  font-size: 1.6rem;
+  font-weight: 678;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: var(--tc-shadow);
+}
+
+.tc-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px auto;
+  padding: 6px 18px;
+  border-radius: 80px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-cream);
+  font-weight: 700;
+  box-shadow: var(--tc-shadow-soft);
+  text-align: center;
+}
+
+/* Stations: a staggered two-column floor, so any number of materials fits without hand-placed positions */
+.tc-floor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 8px;
+  margin: 0;
+  padding: 20px 12px;
+  list-style: none;
+}
+
+.tc-floor > li:nth-child(even) {
+  margin-top: 56px;
+}
+
+.tc-station {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: 44px; /* room for the status bubble */
+  height: 160px;
+}
+
+.tc-station--locked .tc-station__art,
+.tc-station--locked .tc-crate {
+  filter: grayscale(0.7) brightness(0.85);
+}
+
+/* Placeholder art: a workbench with the material's emoji/icon on top. Real art replaces it via stationImageUrl. */
+.tc-station__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 84px;
+}
+
+.tc-station__art img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.tc-bench {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 86%;
+  height: 64px;
+  border-radius: 8px 8px 4px 4px;
+  border: 3px solid var(--tc-wood-dark);
+  background: linear-gradient(var(--tc-wood-light), var(--tc-wood));
+  box-shadow: var(--tc-shadow-soft);
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.tc-bench::before,
+.tc-bench::after {
+  content: "";
+  position: absolute;
+  bottom: -14px;
+  width: 8px;
+  height: 14px;
+  background: var(--tc-wood-dark);
+  border-radius: 0 0 3px 3px;
+}
+
+.tc-bench::before {
+  left: 10px;
+}
+
+.tc-bench::after {
+  right: 10px;
+}
+
+.tc-bench img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.tc-crate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 70%;
+  height: 46px;
+  margin-top: 10px;
+  border: 3px solid var(--tc-crate-dark);
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--tc-crate) 0,
+    var(--tc-crate) 12px,
+    var(--tc-crate-dark) 12px,
+    var(--tc-crate-dark) 14px
+  );
+  box-shadow: var(--tc-shadow-soft);
+}
+
+.tc-crate__label {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--tc-cream);
+  color: var(--tc-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transform: rotate(-4deg);
+}
+
+/* Status bubble above each station */
+.tc-bubble {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: var(--tc-shadow-soft);
+}
+
+.tc-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: inherit;
+  border-bottom: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+button.tc-bubble {
+  cursor: pointer;
+}
+
+button.tc-bubble:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+button.tc-bubble:focus-visible,
+.tc-collect-all:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 3px;
+}
+
+.tc-bubble--start {
+  background: var(--tc-green);
+  border-color: var(--tc-green-dark);
+  color: #fff;
+}
+
+.tc-bubble--start:hover:not(:disabled) {
+  background: var(--tc-green-dark);
+}
+
+.tc-bubble--collect {
+  background: var(--tc-gold);
+  border-color: var(--tc-gold-dark);
+  color: var(--tc-ink);
+  animation: tc-bounce 1.6s ease-in-out infinite;
+}
+
+.tc-bubble--timer,
+.tc-bubble--full,
+.tc-bubble--locked {
+  background: var(--tc-cream);
+  border-color: var(--tc-cream-edge);
+  color: var(--tc-ink);
+}
+
+.tc-bubble--timer {
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 12px 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-bubble--full,
+.tc-bubble--locked {
+  color: var(--tc-ink-soft);
+}
+
+.tc-progress {
+  display: block;
+  width: 64px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tc-cream-edge);
+}
+
+.tc-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tc-progress);
+  transition: width 1s linear;
+}
+
+/* Collect All + inventory bar stick to the bottom of the drawer */
+.tc-dock {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.tc-collect-all {
+  justify-self: end;
+  padding: 8px 18px;
+  border-radius: 12px;
+  border: 3px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  box-shadow: var(--tc-shadow);
+  cursor: pointer;
+}
+
+.tc-collect-all:disabled {
+  border-color: var(--tc-cream-edge);
+  background: var(--tc-cream);
+  color: var(--tc-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.tc-inventory-bar {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  overflow-x: auto;
+  list-style: none;
+  border-radius: 14px;
+  border: 3px solid var(--tc-wood-dark);
+  background: linear-gradient(var(--tc-wood-light), var(--tc-wood));
+  box-shadow: var(--tc-shadow);
+}
+
+/* Slots share the bar's width (so 7+ materials fit a drawer) up to a comfortable max size */
+.tc-inventory-bar__item {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 38px;
+  max-width: 60px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-cream);
+  font-size: 1.3rem;
+}
+
+.tc-inventory-bar__item img {
+  width: 60%;
+  height: 60%;
+  object-fit: contain;
+}
+
+.tc-inventory-bar__count {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  color: var(--tc-ink);
+  font-size: 0.62rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-inventory-bar__item--full {
+  border-color: var(--tc-gold-dark);
+  background: #fdeec4;
+}
+
+.tc-inventory-bar__item--full .tc-inventory-bar__count {
+  color: var(--tc-gold-text);
+}
+
+@keyframes tc-bounce {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-bubble--collect {
+    animation: none;
+  }
+
+  .tc-progress__fill {
+    transition: none;
+  }
+}
+
+/* ===================== Toycoon: Start Here welcome screen ===================== */
+
+.tc-welcome {
+  display: grid;
+  gap: 16px;
+  padding: 12px 0 20px;
+}
+
+.tc-section-title {
+  margin: 0 0 8px;
+  color: var(--tc-cream);
+  font-size: 1.4rem; /* large-text size, so cream on the wood floor meets WCAG AA (3:1) */
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 2px 0 var(--tc-wood-dark);
+}
+
+.tc-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-step {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto; /* art, title, text (grows), Go-to button at the bottom */
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 8px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-cream);
+  text-align: center;
+  box-shadow: var(--tc-shadow-soft);
+}
+
+.tc-step__number {
+  position: absolute;
+  top: -10px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--tc-green-dark);
+  background: var(--tc-green);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.tc-step__art {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.tc-step__art img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.tc-step__title {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.tc-step__text {
+  color: var(--tc-ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+/* "Go to <station>" on each Start Here step, pinned to the bottom of its card so a row's buttons line up */
+.tc-step__go {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 2px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tc-step__go:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.tc-step__go:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+.tc-step__go:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+/* Boosters card on Start Here, under the four steps: same card look, full width */
+.tc-boosters-card {
+  grid-template-rows: auto auto auto auto;
+}
+
+.tc-boosters-card h3,
+.tc-boosters-card p,
+.tc-levelup__boosters p {
+  margin: 0;
+}
+
+/* A real heading (so it's in the page outline) that looks like the step titles */
+.tc-boosters-card h3 {
+  font-family: inherit;
+}
+
+/* Before the player reaches the boosters' unlock level: grayed out, with a locked button */
+.tc-boosters-card--locked {
+  border-color: #b9b2a6;
+  background: #e6e2db;
+}
+
+.tc-boosters-card--locked .tc-step__art {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.tc-step__go--locked:disabled {
+  border-color: #9c958a;
+  background: #cfc9bf;
+  color: var(--tc-ink);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* "You unlocked Boosters!" on the level-up popup */
+.tc-levelup__boosters {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+}
+
+.tc-panel {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 3px solid var(--tc-wood-dark);
+  background: var(--tc-cream);
+  text-align: center;
+  box-shadow: var(--tc-shadow);
+}
+
+.tc-panel__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.tc-panel__title:focus {
+  outline: none;
+}
+
+.tc-panel__title:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 3px;
+}
+
+.tc-pill {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--tc-cream-edge);
+  background: #fdf3df;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.tc-muted {
+  margin: 0;
+  color: var(--tc-ink-soft);
+}
+
+/* Big primary call to action (Claim my display, Go to the Materials Box) */
+.tc-cta {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 3px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--tc-gold-dark), var(--tc-shadow-soft);
+  cursor: pointer;
+}
+
+.tc-cta:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.tc-cta:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--tc-gold-dark), var(--tc-shadow-soft);
+}
+
+.tc-cta:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 3px;
+}
+
+.tc-cta:disabled {
+  border-color: var(--tc-cream-edge);
+  background: #f1e6d3;
+  color: var(--tc-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-cta:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.tc-unlock-hint {
+  justify-self: center;
+  width: fit-content;
+  margin: 0 auto 20px;
+  font-size: 0.9rem;
+}
+
+/* ===================== Toycoon: Workshop ===================== */
+
+.tc-recipes {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 20px 0;
+  list-style: none;
+}
+
+.tc-recipe {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 3px solid var(--tc-wood-dark);
+  background: var(--tc-cream);
+  box-shadow: var(--tc-shadow);
+}
+
+.tc-recipe__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tc-recipe__art {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  border: 3px solid var(--tc-wood-dark);
+  background: linear-gradient(var(--tc-wood-light), var(--tc-wood));
+  font-size: 2.2rem;
+}
+
+.tc-recipe__art img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
+.tc-recipe__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.tc-recipe__meta {
+  margin: 0;
+  color: var(--tc-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tc-recipe__materials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-recipe__material {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--tc-green);
+  background: #eaf5ea;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.tc-recipe__material img {
+  width: 18px;
+  height: 18px;
+}
+
+.tc-recipe__material--short {
+  border-color: var(--tc-cream-edge);
+  background: #fbefe5;
+  color: var(--tc-ink-soft);
+}
+
+.tc-recipe__blocked {
+  margin: 0;
+  color: var(--tc-ink-soft);
+  font-size: 0.85rem;
+}
+
+/* Loose Parts → Work in Progress → Completed */
+.tc-assembly {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-assembly__stage {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: #f1e6d3;
+  color: var(--tc-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tc-assembly__stage--active {
+  background: var(--tc-gold);
+  color: var(--tc-ink);
+}
+
+.tc-recipe--generating .tc-recipe__art {
+  animation: tc-wobble 0.45s ease-in-out infinite;
+}
+
+.tc-recipe--ready .tc-recipe__art {
+  animation: tc-pop 0.5s ease-out;
+  border-color: var(--tc-gold-dark);
+  box-shadow: 0 0 0 4px var(--tc-gold);
+}
+
+@keyframes tc-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes tc-pop {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-recipe--generating .tc-recipe__art,
+  .tc-recipe--ready .tc-recipe__art {
+    animation: none;
+  }
+}
+
+/* ===================== Toycoon: player stats, selling, level-up ===================== */
+
+.tc-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-cream);
+  box-shadow: var(--tc-shadow-soft);
+}
+
+.tc-stats__level {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tc-green);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.tc-stats__xp {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tc-stats__label {
+  color: var(--tc-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-stats__bar {
+  width: 100%;
+}
+
+.tc-stats__tokens {
+  flex: 0 0 auto;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-levelup {
+  position: relative; /* the confetti falls inside the popup */
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.tc-levelup__confetti {
+  font-size: 2.4rem;
+  animation: tc-pop 0.6s ease-out;
+}
+
+.tc-levelup__unlocks {
+  display: grid;
+  gap: 2px;
+}
+
+.tc-levelup__unlocks p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-levelup__confetti {
+    animation: none;
+  }
+}
+
+/* Cashier cards: compact, since the drawer is narrow */
+.tc-sell-card {
+  gap: 10px;
+  padding: 12px;
+}
+
+.tc-sell-card .tc-recipe__art {
+  width: 48px;
+  height: 48px;
+  border-width: 2px;
+  border-radius: 10px;
+  font-size: 1.6rem;
+}
+
+.tc-sell-card .tc-recipe__title {
+  flex: 1;
+  font-size: 1.1rem;
+}
+
+.tc-sell-card__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tc-sell-card__payout {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.tc-sell-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tc-sell-card__sell {
+  flex: 1;
+  height: 40px;
+  border-radius: 10px;
+  border: 2px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--tc-gold-dark);
+  cursor: pointer;
+}
+
+.tc-sell-card__sell:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.tc-sell-card__sell:disabled {
+  border-color: var(--tc-cream-edge);
+  background: #f1e6d3;
+  color: var(--tc-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.tc-sell-card__sell:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+.tc-sell-card .tc-recipe__blocked {
+  font-size: 0.7rem;
+}
+
+.tc-qty__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tc-qty__step {
+  min-width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid var(--tc-wood-dark);
+  background: #fff;
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tc-qty__input {
+  width: 48px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid var(--tc-cream-edge);
+  background: #fff;
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+  appearance: textfield; /* − / + already step it, so hide the browser's own spinner */
+}
+
+.tc-qty__input::-webkit-inner-spin-button,
+.tc-qty__input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.tc-qty__step:disabled {
+  border-color: var(--tc-cream-edge);
+  color: var(--tc-muted);
+  cursor: not-allowed;
+}
+
+.tc-qty__step:focus-visible,
+.tc-qty__input:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+/* Why a tap didn't work, pinned in the bottom dock so it's visible while scrolled */
+.tc-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-red);
+  background: var(--tc-red-bg);
+  color: var(--tc-red);
+  font-weight: 700;
+  box-shadow: var(--tc-shadow-soft);
+}
+
+.tc-alert__text {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.tc-alert__close {
+  min-width: 32px;
+  min-height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tc-alert__close:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+/* Workshop craft timer */
+.tc-craft-timer {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.tc-craft-timer__bar {
+  width: 100%;
+  height: 10px;
+}
+
+/* ===================== Toycoon: decorating your display (BoothView) ===================== */
+
+.tc-display-decor {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 3px solid var(--tc-wood-dark);
+  background: var(--tc-wall);
+  box-shadow: var(--tc-shadow);
+}
+
+.tc-display-decor .tc-panel__title {
+  text-align: center;
+}
+
+/* ===================== Toycoon: Admin Tools ===================== */
+.tc-admin-section,
+.tc-admin-alert {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 3px solid var(--tc-wood-dark);
+  background: var(--tc-cream);
+  box-shadow: var(--tc-shadow-soft);
+}
+
+.tc-admin-alert {
+  border-color: var(--tc-red);
+  background: var(--tc-red-bg);
+}
+
+.tc-admin-section--danger {
+  border-color: var(--tc-red);
+}
+
+.tc-admin-section__title {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.tc-admin-section__text {
+  margin: 0;
+  color: var(--tc-ink-soft);
+  font-size: 0.85rem;
+}
+
+.tc-speed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tc-speed-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 8px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-wall);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tc-speed-option:has(input:checked) {
+  border-color: var(--tc-gold-dark);
+  background: var(--tc-gold);
+  box-shadow: 0 3px 0 var(--tc-gold-dark);
+}
+
+.tc-speed-option:has(input:focus-visible) {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+.tc-speed-option:has(input:disabled) {
+  cursor: default;
+}
+
+.tc-speed-option__multiplier {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.tc-speed-option__label {
+  font-weight: 800;
+}
+
+.tc-speed-option__description {
+  color: var(--tc-ink-soft);
+  font-size: 0.75rem;
+}
+
+.tc-speed-option:has(input:checked) .tc-speed-option__description {
+  color: var(--tc-ink);
+}
+
+.tc-speed-option__current {
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tc-green);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.tc-speed-custom {
+  display: grid;
+  gap: 4px;
+}
+
+.tc-speed-custom__label {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.tc-speed-custom__input {
+  max-width: 140px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid var(--tc-cream-edge);
+  background: #fff;
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.tc-speed-custom__input:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+.tc-speed-custom__input[aria-invalid="true"] {
+  border-color: var(--tc-red);
+}
+
+.tc-speed-custom__error {
+  margin: 0;
+  color: var(--tc-red);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.tc-admin-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--tc-cream-edge);
+}
+
+.tc-admin-section__title + .tc-admin-tool {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tc-admin-tool__name {
+  margin: 0;
+  font-weight: 800;
+}
+
+.tc-admin-tool .btn {
+  white-space: nowrap;
+}
+
+.tc-admin-status {
+  justify-self: center;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-cream);
+  color: var(--tc-ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.tc-admin-status:empty {
+  display: none;
+}
+
+@media (max-width: 360px) {
+  .tc-admin-tool {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===================== Toycoon: Trophy Case ===================== */
+.tc-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.tc-tab {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 3px solid var(--tc-wood-dark);
+  background: var(--tc-cream);
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tc-tab[aria-selected="true"] {
+  border-color: var(--tc-gold-dark);
+  background: var(--tc-gold);
+  box-shadow: 0 3px 0 var(--tc-gold-dark);
+}
+
+.tc-tab:focus-visible,
+.tc-tabpanel:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 3px;
+}
+
+.tc-tabpanel {
+  justify-items: stretch;
+  text-align: left;
+}
+
+.tc-leaderboard {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-leaderboard__row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-cream);
+}
+
+.tc-leaderboard__row--me {
+  border-color: var(--tc-gold-dark);
+  background: var(--tc-wall);
+}
+
+.tc-leaderboard__rank {
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.tc-leaderboard__player {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tc-leaderboard__name {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.tc-leaderboard__stats {
+  color: var(--tc-ink-soft);
+  font-size: 0.8rem;
+}
+
+.tc-badge-case {
+  display: grid;
+  gap: 14px;
+}
+
+.tc-badge-case__count {
+  margin: 0;
+  font-weight: 800;
+  text-align: center;
+}
+
+.tc-badge-case__title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.tc-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-badge {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 2px solid var(--tc-cream-edge);
+  background: var(--tc-wall);
+  text-align: center;
+  cursor: default;
+}
+
+.tc-badge:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+/* How to earn the badge: the SDK tooltip (shown on hover), also shown on keyboard focus, placed just above the badge
+   whatever its length, and kept inside the drawer by lining the outer columns up with their edges */
+.tc-badge__tooltip {
+  top: auto;
+  bottom: calc(100% + 6px);
+  width: 160px;
+  text-align: left;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.tc-badge:focus-visible .tc-badge__tooltip {
+  visibility: visible;
+}
+
+.tc-badge[data-tip-hidden] .tc-badge__tooltip {
+  visibility: hidden;
+}
+
+.tc-badge-grid > .tc-badge:nth-child(3n + 1) .tc-badge__tooltip {
+  left: 0;
+  transform: none;
+}
+
+.tc-badge-grid > .tc-badge:nth-child(3n) .tc-badge__tooltip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.tc-badge__art {
+  display: grid;
+  place-items: center;
+  width: min(56px, 100%);
+  aspect-ratio: 1;
+  font-size: 2.2rem;
+}
+
+.tc-badge__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tc-badge__name {
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* Not earned yet: grey and faded art; the words stay readable */
+.tc-badge--locked {
+  background: var(--tc-cream);
+}
+
+.tc-badge--locked .tc-badge__art {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+/* Someone else's display: one row per stat, label left and number right, so it fits any drawer width */
+.tc-booth-stats {
+  justify-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 6px 16px;
+}
+
+.tc-booth-stats__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.tc-booth-stats__row + .tc-booth-stats__row {
+  border-top: 1px solid var(--tc-cream-edge);
+}
+
+.tc-booth-stats__row dt {
+  font-weight: 700;
+}
+
+.tc-booth-stats__row dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Claim / go-to / abandon and "Back to the workshop" at the bottom of a display */
+.tc-booth-actions {
+  justify-items: stretch;
+  gap: 8px;
+}
+
+/* Your display: one row per spot — picture, name, picker */
+.tc-spots {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-spot {
+  display: grid;
+  grid-template-columns: 40px 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-wood-dark);
+  background: var(--tc-cream);
+}
+
+.tc-spot__art {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: linear-gradient(var(--tc-wood-light), var(--tc-wood));
+  font-size: 1.3rem;
+}
+
+.tc-spot--empty .tc-spot__art {
+  border: 2px dashed var(--tc-cream-edge);
+  background: #fdf3df;
+  color: var(--tc-muted);
+}
+
+.tc-spot__art img {
+  width: 85%;
+  height: 85%;
+  object-fit: contain;
+}
+
+.tc-spot__label {
+  font-size: 0.85rem;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.tc-spot__select {
+  width: 100%;
+  height: 36px;
+  padding: 0 2px;
+  border-radius: 8px;
+  border: 2px solid var(--tc-cream-edge);
+  background: #fff;
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tc-spot__select:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+/* ===================== Toycoon: Decorations shop ===================== */
+
+/* One section per kind of item (Toys, Rugs, Awnings, Lights) */
+.tc-shop {
+  display: grid;
+  gap: 18px;
+  padding: 20px 0;
+}
+
+/* Items for sale: two per row */
+.tc-shop-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-shop-item {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto; /* picture, name, price (grows), Buy at the bottom */
+  justify-items: center;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-wood-dark);
+  background: var(--tc-cream);
+  text-align: center;
+}
+
+.tc-shop-item__art {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 1.8rem;
+}
+
+.tc-shop-item__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tc-shop-item__name {
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.tc-shop-item__meta {
+  color: var(--tc-ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tc-shop-item__buy {
+  width: 100%;
+  height: 34px;
+  margin-top: 6px;
+  border-radius: 10px;
+  border: 2px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+  color: var(--tc-ink);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--tc-gold-dark);
+  cursor: pointer;
+}
+
+.tc-shop-item__buy:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.tc-shop-item__buy:disabled {
+  border-color: var(--tc-cream-edge);
+  background: #f1e6d3;
+  color: var(--tc-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.tc-shop-item__buy:focus-visible {
+  outline: 3px solid var(--tc-ink);
+  outline-offset: 2px;
+}
+
+/* ===================== Toycoon: Auto-Collector ===================== */
+
+/* "Auto-Collector running" strip at the top of the Materials page */
+.tc-auto-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--tc-green-dark);
+  background: var(--tc-green);
+  color: #fff;
+  box-shadow: var(--tc-shadow-soft);
+}
+
+.tc-auto-banner__gear {
+  font-size: 1.6rem;
+  line-height: 1;
+  animation: tc-spin 3s linear infinite;
+}
+
+.tc-auto-banner__title {
+  margin: 0;
+  font-weight: 800;
+}
+
+.tc-auto-banner__text {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A station's bubble while the Auto-Collector runs: green, with a bar that fills and loops on its own */
+.tc-bubble--auto {
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 12px 6px;
+  background: var(--tc-green);
+  border-color: var(--tc-green-dark);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-bubble--auto .tc-progress {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.tc-bubble__gear {
+  display: inline-block;
+  animation: tc-spin 3s linear infinite;
+}
+
+/* The looping fill: duration and starting point are set inline from the station's real cycle */
+.tc-progress__fill--loop {
+  width: 100%;
+  background: #fff;
+  transform-origin: left center;
+  transition: none;
+  animation-name: tc-cycle;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* The station bobs gently while it works */
+.tc-station--auto .tc-station__art {
+  animation: tc-bob 1.4s ease-in-out infinite;
+}
+
+/* "+1" floating up when a unit lands */
+.tc-auto-pop {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--tc-gold-dark);
+  background: var(--tc-gold);
+  color: var(--tc-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+  pointer-events: none;
+  animation: tc-float-up 1.8s ease-out forwards;
+  z-index: 2;
+}
+
+/* "Auto-Collector delivered!" welcome-back card */
+.tc-away {
+  display: grid;
+  gap: 6px;
+  margin: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 3px solid var(--tc-gold-dark);
+  background: var(--tc-cream);
+  text-align: center;
+  box-shadow: var(--tc-shadow);
+  animation: tc-pop 0.5s ease-out;
+}
+
+.tc-away__title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.tc-away__text {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tc-cycle {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes tc-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes tc-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -38px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-auto-banner__gear,
+  .tc-bubble__gear,
+  .tc-station--auto .tc-station__art,
+  .tc-away {
+    animation: none;
+  }
+
+  /* No motion: the bar stays empty and the countdown text carries the information */
+  .tc-progress__fill--loop {
+    animation: none;
+    transform: scaleX(0);
+  }
+
+  .tc-auto-pop {
+    animation: none;
+  }
+}

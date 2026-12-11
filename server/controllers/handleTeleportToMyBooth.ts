@@ -1,0 +1,59 @@
+import { Request, Response } from "express";
+import {
+  DroppedAsset,
+  errorHandler,
+  getBaseUrl,
+  getBoothIndex,
+  getCredentials,
+  getOwnedBoothSceneDropId,
+  getVisitor,
+  teleportVisitorToAsset,
+  trackAnalytics,
+} from "@utils/index.js";
+
+/**
+ * Sends the visitor to the display they own in this world and opens its drawer (their decorating view).
+ * 404 if they don't have one here.
+ */
+export const handleTeleportToMyBooth = async (req: Request, res: Response) => {
+  try {
+    const credentials = getCredentials(req.query);
+    const { profileId, urlSlug } = credentials;
+
+    const [{ visitor, visitorData }, { booths }] = await Promise.all([
+      getVisitor(credentials),
+      getBoothIndex(credentials),
+    ]);
+
+    const ownedBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
+    if (!ownedBoothSceneDropId) {
+      return res.status(404).json({ success: false, message: "You don't have a display in this world yet." });
+    }
+
+    const { keyAssetId } = booths[ownedBoothSceneDropId];
+    const boothAsset = await DroppedAsset.get(keyAssetId, urlSlug, {
+      credentials: { ...credentials, assetId: keyAssetId },
+    });
+
+    await teleportVisitorToAsset({
+      baseUrl: getBaseUrl(req.hostname),
+      credentials,
+      droppedAsset: boothAsset,
+      sceneDropId: ownedBoothSceneDropId,
+      title: "My Display",
+      visitor,
+    });
+
+    trackAnalytics({ credentials, events: [{ name: "teleport-myBooth" }], visitor });
+
+    return res.json({ success: true });
+  } catch (error) {
+    return errorHandler({
+      error,
+      functionName: "handleTeleportToMyBooth",
+      message: "Error teleporting to booth",
+      req,
+      res,
+    });
+  }
+};

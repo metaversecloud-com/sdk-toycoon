@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { Route, Routes, useNavigate, useSearchParams } from "react-router-dom";
 
 // pages
-import { Error, Home } from "./pages";
+import { Boosters, Decorations, Error, Home, Materials, Sell, Teleport, Trophy, Workshop } from "./pages";
 
 // context
 import { GlobalDispatchContext } from "./context/GlobalContext";
@@ -84,6 +84,13 @@ const App = () => {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/teleport" element={<Teleport />} />
+      <Route path="/materials" element={<Materials />} />
+      <Route path="/workshop" element={<Workshop />} />
+      <Route path="/sell" element={<Sell />} />
+      <Route path="/decorations" element={<Decorations />} />
+      <Route path="/trophy" element={<Trophy />} />
+      <Route path="/boosters" element={<Boosters />} />
       <Route path="*" element={<Error />} />
     </Routes>
   );

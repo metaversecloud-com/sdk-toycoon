@@ -11,8 +11,8 @@ jest.mock("@utils/index.js", () => ({
   getOwnedBoothSceneDropId: jest.requireActual("../utils/booths/getOwnedBoothSceneDropId").getOwnedBoothSceneDropId,
   toAnalytics: jest.requireActual("../utils/trackAnalytics").toAnalytics,
   rankLeaderboard: jest.requireActual("../utils/leaderboard/leaderboardEntries").rankLeaderboard,
-  getLeaderboardAsset: jest.fn(),
-  allowsPlayWithoutBooth: jest.fn(),
+  initializeWorldData: jest.fn(),
+  allowsPlayWithoutBooth: jest.requireActual("../utils/booths/allowsPlayWithoutBooth").allowsPlayWithoutBooth,
   flagBoothsFull: jest.fn(),
   markBoothActive: jest.fn(),
   initializeVisitorData: jest.fn(),
@@ -55,6 +55,9 @@ const ecosystem = {
   ecosystemToys: { t1: { id: "t1" } },
 };
 
+// The World data object the mocked getBoothIndex returns; tests flip its settings (e.g. allowPlayWithoutBooth)
+let currentWorldData: any;
+
 const setUpWorld = () => {
   const visitor = { isAdmin: false, updateDataObject: jest.fn().mockResolvedValue(undefined) };
   const visitorData = { boothIds: { "my-world": "booth-mine" }, daysPlayed: {}, shopsVisited: {} };
@@ -66,7 +69,8 @@ const setUpWorld = () => {
   };
 
   mockUtils.initializeVisitorData.mockResolvedValue({ visitor, visitorData, visitorInventory });
-  mockUtils.getBoothIndex.mockResolvedValue({ booths, worldData: { timerSpeed: 2, boothsFullAlert: { at: 1 } } });
+  currentWorldData = { booths, leaderboard: {}, timerSpeed: 2, boothsFullAlert: { at: 1 } };
+  mockUtils.getBoothIndex.mockResolvedValue({ booths, worldData: currentWorldData });
   mockUtils.getInventoryItems.mockResolvedValue(ecosystem);
   mockUtils.settleAutoCollect.mockResolvedValue(null);
   mockUtils.getBoothData.mockResolvedValue({
@@ -75,7 +79,6 @@ const setUpWorld = () => {
   });
   mockUtils.getBoothOwnerStats.mockResolvedValue({ toysCrafted: 4 });
   mockUtils.getOpenAnalytics.mockReturnValue([{ name: "appOpens" }]);
-  mockUtils.allowsPlayWithoutBooth.mockResolvedValue(false);
 
   return { visitor, visitorData, visitorInventory };
 };
@@ -146,7 +149,9 @@ describe("routes", () => {
       expect.objectContaining({
         level: 3,
         update: { [`daysPlayed.${today}`]: true, "shopsVisited.profile-other": true },
-        analytics: [{ analyticName: "appOpens", profileId: "profile-me", urlSlug: "my-world", uniqueKey: "profile-me" }],
+        analytics: [
+          { analyticName: "appOpens", profileId: "profile-me", urlSlug: "my-world", uniqueKey: "profile-me" },
+        ],
       }),
     );
   });
@@ -173,9 +178,9 @@ describe("routes", () => {
     expect(mockUtils.saveBadgeProgress).not.toHaveBeenCalled();
   });
 
-  test("GET /leaderboard ranks the stored rows without loading or writing the visitor", async () => {
-    mockUtils.getLeaderboardAsset.mockResolvedValue({
-      dataObject: { leaderboard: { "profile-other": "Other|500|2|3", "profile-me": "Me|900|3|5" } },
+  test("GET /leaderboard ranks the World data object's rows without loading or writing the visitor", async () => {
+    mockUtils.initializeWorldData.mockResolvedValue({
+      worldData: { booths: {}, leaderboard: { "profile-other": "Other|500|2|3", "profile-me": "Me|900|3|5" } },
     });
 
     const res = await request(makeApp()).get("/api/leaderboard").query(baseCreds);
@@ -216,7 +221,7 @@ describe("routes", () => {
   test("GET /game-state reports a world played without displays and whether the visitor pressed Start", async () => {
     const { visitorData } = setUpWorld();
     Object.assign(visitorData, { startedWorlds: { "my-world": true } });
-    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+    currentWorldData.allowPlayWithoutBooth = true;
 
     const res = await request(makeApp()).get("/api/game-state").query(baseCreds);
 
@@ -226,7 +231,7 @@ describe("routes", () => {
 
   test("POST /start-game marks this world as started in one write, with the starts analytic", async () => {
     const { visitor } = setUpWorld();
-    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+    currentWorldData.allowPlayWithoutBooth = true;
 
     const res = await request(makeApp()).post("/api/start-game").query(baseCreds);
 
@@ -235,13 +240,15 @@ describe("routes", () => {
     expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
     expect(visitor.updateDataObject).toHaveBeenCalledWith(
       { startedWorlds: { "my-world": true } },
-      { analytics: [{ analyticName: "starts", profileId: "profile-me", urlSlug: "my-world", uniqueKey: "profile-me" }] },
+      {
+        analytics: [{ analyticName: "starts", profileId: "profile-me", urlSlug: "my-world", uniqueKey: "profile-me" }],
+      },
     );
   });
 
   test("POST /start-game keeps other worlds' starts and doesn't write again once started here", async () => {
     const { visitor, visitorData } = setUpWorld();
-    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+    currentWorldData.allowPlayWithoutBooth = true;
 
     Object.assign(visitorData, { startedWorlds: { "other-world": true } });
     await request(makeApp()).post("/api/start-game").query(baseCreds);
@@ -269,9 +276,9 @@ describe("routes", () => {
 
   test("POST /start-game counts toward the displays-full alert when every display is taken", async () => {
     setUpWorld();
-    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+    currentWorldData.allowPlayWithoutBooth = true;
     const world = { id: "world" };
-    const worldData = { boothsFullAlert: { turnedAwayCount: 2 } };
+    const worldData = { allowPlayWithoutBooth: true, boothsFullAlert: { turnedAwayCount: 2 } };
     mockUtils.getBoothIndex.mockResolvedValue({
       booths: { "booth-a": { keyAssetId: "key-a", ownerId: "profile-a" } },
       world,
@@ -286,10 +293,10 @@ describe("routes", () => {
 
   test("POST /start-game doesn't flag the alert when a display is open or the world has none", async () => {
     setUpWorld(); // has an open display
-    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+    currentWorldData.allowPlayWithoutBooth = true;
     await request(makeApp()).post("/api/start-game").query(baseCreds);
 
-    mockUtils.getBoothIndex.mockResolvedValue({ booths: {}, world: {}, worldData: null });
+    mockUtils.getBoothIndex.mockResolvedValue({ booths: {}, world: {}, worldData: { allowPlayWithoutBooth: true } });
     await request(makeApp()).post("/api/start-game").query(baseCreds);
 
     expect(mockUtils.flagBoothsFull).not.toHaveBeenCalled();

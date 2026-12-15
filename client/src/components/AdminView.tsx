@@ -112,6 +112,25 @@ export const AdminView = () => {
     }
   };
 
+  // Rescans the world for display scenes right away (e.g. just after dropping new ones). Nothing is lost, so no modal.
+  const refreshDisplays = async () => {
+    setIsWorking(true);
+    setResultMessage("");
+    setErrorMessage(dispatch, "");
+    try {
+      const { data } = await backendAPI.post("/admin/refresh-booths");
+      const { data: gameState } = await backendAPI.get("/game-state");
+      setGameState(dispatch, gameState);
+      setResultMessage(
+        `Found ${data.boothCount === 1 ? "1 display" : `${data.boothCount} displays`}, ${data.availableBoothCount} open.`,
+      );
+    } catch (error) {
+      setErrorMessage(dispatch, error as ErrorType);
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
   // Runs a destructive action (after the modal is confirmed), then reloads game state
   // so this view reflects the cleared displays
   const runAction = async (action: AdminActionType) => {
@@ -248,6 +267,18 @@ export const AdminView = () => {
           <h3 id="tc-admin-displays" className="tc-admin-section__title">
             Displays
           </h3>
+          <div className="tc-admin-tool">
+            <div>
+              <p className="tc-admin-tool__name">Refresh displays</p>
+              <p className="tc-admin-section__text">
+                Finds display scenes you just dropped or removed. New displays also show up on their own within a few
+                minutes.
+              </p>
+            </div>
+            <button type="button" className="btn btn-outline" disabled={isWorking} onClick={refreshDisplays}>
+              Refresh
+            </button>
+          </div>
           <div className="tc-admin-tool">
             <div>
               <p className="tc-admin-tool__name">Clear this display</p>

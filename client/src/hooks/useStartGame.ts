@@ -8,7 +8,7 @@ import { ErrorType } from "@/context/types";
 import { backendAPI, setErrorMessage, setGameState } from "@/utils";
 
 /**
- * The Start button on the Start Here sign in worlds played without displays (Start Here's allowPlayWithoutBooth: true).
+ * The Start button on the Start Here sign in worlds played without displays (the world's allowPlayWithoutBooth: true).
  * Marks this world as started, then refreshes game state so the stations open.
  */
 export const useStartGame = () => {

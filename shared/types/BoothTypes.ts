@@ -31,11 +31,17 @@ export interface BoothsFullAlertType {
   turnedAwayCount: number;
 }
 
-// The World data object: this world's display index, alert, and settings
+// The World data object: everything shared by the whole world, however many Start Here signs, stations, and displays
+// it has. Created with DEFAULT_WORLD_DATA (server/constants.ts) the first time the world is read.
 export interface WorldDataObjectType {
-  booths?: BoothIndexType;
+  booths: BoothIndexType;
+  boothsIndexedAt?: number; // ms; when the display index was last rebuilt from the world's scenes
   boothsFullAlert?: BoothsFullAlertType | null;
+  // { profileId: "displayName|totalXp|level|totalToysCrafted" }; see server/utils/leaderboard/leaderboardEntries.ts
+  leaderboard: { [profileId: string]: string };
   timerSpeed?: number | string; // multiplier set by an admin (older worlds: a preset name); read with getTimerMultiplier
+  // Set by hand. true = players can press Start on any Start Here sign and play without a display
+  allowPlayWithoutBooth?: boolean;
 }
 
 // An owner's lifetime stats; a stat is null if it couldn't be read
@@ -66,7 +72,7 @@ export interface GameStateResponseType {
   ecosystemBadges: { [itemId: string]: InventoryItemType }; // every BADGE item, for the trophy's Badges tab
   ownsBoothInThisWorld: boolean;
   ownedBoothSceneDropId: string | null;
-  allowPlayWithoutBooth: boolean; // true when Start Here's data object has allowPlayWithoutBooth: true (play without a display)
+  allowPlayWithoutBooth: boolean; // true when the World data object has allowPlayWithoutBooth: true (play without a display)
   hasStartedInThisWorld: boolean; // pressed Start here (only used when allowPlayWithoutBooth is true)
   targetBooth: TargetBoothType | null; // null when the clicked asset isn't part of a booth scene (e.g. Main Scene)
   boothCount: number; // every display in this world, claimed or not (0 = a world without displays)

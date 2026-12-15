@@ -11,7 +11,7 @@ import { getCarriesOverText, WORLD_OBJECTS } from "@/utils";
 
 /**
  * Shown on gameplay pages (Materials, Workshop, …) to players who can't use them yet: in most worlds that's players
- * who haven't claimed a display here; in worlds with Start Here's allowPlayWithoutBooth: true it's players who haven't
+ * who haven't claimed a display here; in worlds with the world's allowPlayWithoutBooth: true it's players who haven't
  * pressed Start (or claimed one of the world's displays, if it has any). The server enforces the same rule, so this is
  * just the friendly version.
  * whatOpens is the start of the sentence, e.g. "The Cashier opens".

@@ -9,7 +9,7 @@ import {
 } from "@utils/index.js";
 
 /**
- * POST /start-game: the Start button on the Start Here sign, in worlds whose Start Here asset has
+ * POST /start-game: the Start button on a Start Here sign, in worlds whose World data object has
  * allowPlayWithoutBooth: true. Marks this world as started on the visitor's record, which opens the gameplay stations
  * without a display. Worlds that require a display reject it (players claim a display there instead).
  * Pressing Start again is a no-op.
@@ -21,13 +21,12 @@ export const handleStartGame = async (req: Request, res: Response) => {
     const credentials = getCredentials(req.query);
     const { profileId, urlSlug } = credentials;
 
-    const [{ visitor, visitorData }, allowPlayWithoutBooth, { booths, world, worldData }] = await Promise.all([
+    const [{ visitor, visitorData }, { booths, world, worldData }] = await Promise.all([
       initializeVisitorData(credentials),
-      allowsPlayWithoutBooth(credentials),
-      getBoothIndex(credentials),
+      getBoothIndex(credentials, { rescanWhenFull: true }),
     ]);
 
-    if (!allowPlayWithoutBooth) {
+    if (!allowsPlayWithoutBooth(worldData)) {
       return res.status(400).json({ success: false, message: "Claim a display at the Start Here sign to play here." });
     }
 

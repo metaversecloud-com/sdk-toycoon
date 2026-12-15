@@ -32,12 +32,15 @@ export const handleSellToy = async (req: Request, res: Response) => {
     const recipe = getToyRecipeById(req.body?.recipeId as ToyTypeId);
     if (!recipe) throw "Valid recipeId is required";
 
-    const [{ ecosystemToys }, { visitor, visitorData, visitorInventory }, { booths }] = await Promise.all([
+    const [{ ecosystemToys }, { visitor, visitorData, visitorInventory }, { booths, worldData }] = await Promise.all([
       getInventoryItems(credentials),
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "selling toys", booths);
+    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "selling toys", {
+      booths,
+      worldData,
+    });
 
     const toy = getCraftedToyItem(recipe, Object.values(ecosystemToys));
     if (!toy) throw `The ${recipe.displayName} toy item isn't set up in the ecosystem.`;
@@ -63,8 +66,15 @@ export const handleSellToy = async (req: Request, res: Response) => {
       toyItem = await modifyVisitorInventoryItem({ credentials, visitor, id: toy.id, quantity: -quantity });
       undo.push(() => modifyVisitorInventoryItem({ credentials, visitor, id: toy.id, quantity }));
 
-      tokensItem = await modifyVisitorInventoryItem({ credentials, visitor, name: CURRENCY_ITEM_NAME, quantity: tokensEarned });
-      undo.push(() => modifyVisitorInventoryItem({ credentials, visitor, name: CURRENCY_ITEM_NAME, quantity: -tokensEarned }));
+      tokensItem = await modifyVisitorInventoryItem({
+        credentials,
+        visitor,
+        name: CURRENCY_ITEM_NAME,
+        quantity: tokensEarned,
+      });
+      undo.push(() =>
+        modifyVisitorInventoryItem({ credentials, visitor, name: CURRENCY_ITEM_NAME, quantity: -tokensEarned }),
+      );
 
       // Also pays any level-up bonus, updates the booth's level, and refreshes the leaderboard
       xpResult = await awardXp({
@@ -91,13 +101,23 @@ export const handleSellToy = async (req: Request, res: Response) => {
     const totalToysSold = (visitorData.totalToysSold || 0) + quantity;
     // Lifetime totals (for badges), the sale analytics and any level-up analytics go in one write
     const analytics = [
-      ...toAnalytics(credentials, [{ name: "toycoon_toy_sold" }, { name: `toysSold-${recipe.id}`, incrementBy: quantity }]),
+      ...toAnalytics(credentials, [
+        { name: "toycoon_toy_sold" },
+        { name: `toysSold-${recipe.id}`, incrementBy: quantity },
+      ]),
       ...(levelsGained.length ? getLevelUpAnalytics(credentials, levelsGained) : []),
     ];
     await visitor
       .updateDataObject({ totalCoinsEarned, totalToysSold }, { analytics })
-      .catch((error: any) => errorHandler({ error, functionName: "handleSellToy", message: "Error saving lifetime earnings" }));
-    awardEarnedBadges({ credentials, level, visitor, visitorData: { ...visitorData, totalCoinsEarned, totalToysSold } });
+      .catch((error: any) =>
+        errorHandler({ error, functionName: "handleSellToy", message: "Error saving lifetime earnings" }),
+      );
+    awardEarnedBadges({
+      credentials,
+      level,
+      visitor,
+      visitorData: { ...visitorData, totalCoinsEarned, totalToysSold },
+    });
 
     return res.json({
       success: true,

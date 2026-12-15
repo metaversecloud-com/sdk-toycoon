@@ -17,15 +17,19 @@ export const getMaterialBin = async (credentials: Credentials, materialId: strin
     if (!materialId) throw "Valid materialId is required";
 
     // Independent Topia calls run in parallel so a Start/Collect tap waits on one round-trip, not three
-    const [{ ecosystemMaterials }, { visitor, visitorData, visitorInventory }, { booths, worldData }] = await Promise.all([
-      getInventoryItems(credentials),
-      initializeVisitorData(credentials),
-      getBoothIndex(credentials),
-    ]);
+    const [{ ecosystemMaterials }, { visitor, visitorData, visitorInventory }, { booths, worldData }] =
+      await Promise.all([
+        getInventoryItems(credentials),
+        initializeVisitorData(credentials),
+        getBoothIndex(credentials),
+      ]);
     const material = ecosystemMaterials[materialId];
     if (!material) throw "Invalid material";
 
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "collecting materials", booths);
+    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "collecting materials", {
+      booths,
+      worldData,
+    });
     if (visitorInventory.level < material.unlockLevel) throw "Material not unlocked yet.";
 
     // The Auto-Collector starts and collects every station itself, so manual play would double up
@@ -42,7 +46,18 @@ export const getMaterialBin = async (credentials: Credentials, materialId: strin
     const timerSeconds = getTimerSeconds(material.spawnIntervalSeconds, worldData?.timerSpeed);
     const { state } = getMaterialBinState(generationStartedAt, timerSeconds);
 
-    return { boothKeyAssetId, cap, generationStartedAt, material, owned, state, timerSeconds, visitor, visitorData, visitorInventory };
+    return {
+      boothKeyAssetId,
+      cap,
+      generationStartedAt,
+      material,
+      owned,
+      state,
+      timerSeconds,
+      visitor,
+      visitorData,
+      visitorInventory,
+    };
   } catch (error) {
     throw standardizeError(error);
   }

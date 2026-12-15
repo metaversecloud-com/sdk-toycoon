@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
-import { errorHandler, getCredentials, getLeaderboardAsset } from "@utils/index.js";
+import { errorHandler, getCredentials, World } from "@utils/index.js";
 
 /**
- * Admin: empties this world's leaderboard. Only the leaderboard map on the key asset is touched — players keep their
+ * Admin: empties this world's leaderboard. Only the World data object's leaderboard map is touched — players keep their
  * XP, level, toys crafted, Toy Tokens, badges, and decor, and reappear as their stats next update.
  */
 export const handleResetLeaderboard = async (req: Request, res: Response) => {
@@ -10,8 +10,8 @@ export const handleResetLeaderboard = async (req: Request, res: Response) => {
     const credentials = getCredentials(req.query);
     const { profileId, urlSlug } = credentials;
 
-    const keyAsset = await getLeaderboardAsset(credentials);
-    await keyAsset.updateDataObject(
+    const world = World.create(urlSlug, { credentials });
+    await world.updateDataObject(
       { leaderboard: {} },
       { analytics: [{ analyticName: "leaderboardResets", profileId, urlSlug, uniqueKey: profileId }] },
     );

@@ -41,7 +41,10 @@ export const handleCollectToy = async (req: Request, res: Response) => {
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "crafting toys", booths);
+    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "crafting toys", {
+      booths,
+      worldData,
+    });
 
     const toy = getCraftedToyItem(recipe, Object.values(ecosystemToys));
     if (!toy) throw `The ${recipe.displayName} toy item isn't set up in the ecosystem.`;
@@ -72,7 +75,8 @@ export const handleCollectToy = async (req: Request, res: Response) => {
       visitor,
       visitorData,
     });
-    if (!claimed) return res.status(409).json({ success: false, message: "Already collecting — try again in a moment." });
+    if (!claimed)
+      return res.status(409).json({ success: false, message: "Already collecting — try again in a moment." });
 
     // ----- 4. Give the toy and the craft XP at the same time (one round trip). awardBonusXp never throws. -----
     let toyItem, xpResult;
@@ -100,7 +104,9 @@ export const handleCollectToy = async (req: Request, res: Response) => {
           },
           {},
         )
-        .catch((error: any) => errorHandler({ error, functionName: "handleCollectToy", message: "Error restoring craft" }));
+        .catch((error: any) =>
+          errorHandler({ error, functionName: "handleCollectToy", message: "Error restoring craft" }),
+        );
       throw grantError;
     }
 

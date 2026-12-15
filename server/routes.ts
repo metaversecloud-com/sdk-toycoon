@@ -16,6 +16,7 @@ import {
   handlePurchaseBooster,
   handlePurchaseDecoration,
   handleRemoveDecoration,
+  handleRefreshBooths,
   handleResetLeaderboard,
   handleResetWorld,
   handleSellToy,
@@ -76,6 +77,7 @@ router.post("/activate-booster", handleActivateBooster);
 // Admin — every route here is gated by requireAdmin
 router.post("/admin/clear-booth", requireAdmin, handleClearBooth);
 router.post("/admin/clear-inactive-booths", requireAdmin, handleClearInactiveBooths);
+router.post("/admin/refresh-booths", requireAdmin, handleRefreshBooths);
 router.post("/admin/reset-world", requireAdmin, handleResetWorld);
 router.post("/admin/reset-leaderboard", requireAdmin, handleResetLeaderboard);
 router.post("/admin/timer-speed", requireAdmin, handleSetTimerSpeed);

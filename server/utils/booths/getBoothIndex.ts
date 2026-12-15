@@ -1,8 +1,10 @@
 import { Credentials } from "../../types/index.js";
 import { BoothDataObjectType, BoothIndexType, WorldDataObjectType } from "@shared/types/BoothTypes.js";
-import { BOOTH_KEY_UNIQUE_NAME } from "../../constants.js";
+import { DECOR_SPOTS, SIGN_UNIQUE_NAME } from "@shared/constants/index.js";
+import { BOOTH_KEY_UNIQUE_NAME, BOOTH_RESCAN_INTERVAL_MS } from "../../constants.js";
+import { initializeWorldData } from "../initializeWorldData.js";
 import { standardizeError } from "../standardizeError.js";
-import { DroppedAsset, World } from "../topiaInit.js";
+import { DroppedAsset } from "../topiaInit.js";
 
 const CONCURRENCY_LIMIT = 20;
 
@@ -15,27 +17,36 @@ type ScenesResponseType = {
 // Dropping a scene can suffix its assets' unique names, so accept "toycoon_booth" and "toycoon_booth<suffix>"
 const isBoothKeyName = (name?: string | null) => !!name && name.startsWith(BOOTH_KEY_UNIQUE_NAME);
 
+// Every asset a display scene is made of (key asset, sign, decor spots), so clicking any part of a new display counts
+const BOOTH_SCENE_NAMES = [BOOTH_KEY_UNIQUE_NAME, SIGN_UNIQUE_NAME, ...Object.keys(DECOR_SPOTS)];
+const isBoothSceneName = (name?: string | null) =>
+  !!name && BOOTH_SCENE_NAMES.some((prefix) => name.startsWith(prefix));
+
 /**
- * Returns an index of every booth scene in the world (sceneDropId → key asset id + owner).
- * The index is cached on the World data object and only rebuilt from the world's scenes when it's missing,
- * when forced, or when the visitor clicked a booth asset the index doesn't know about yet (e.g. a newly dropped booth).
- * A world with no booth scenes yet returns an empty index rather than failing, so non-booth pages (Materials, the
- * Main Scene) still load.
+ * Returns an index of every booth scene in the world (sceneDropId → key asset id + owner), plus the World data object
+ * it's cached on (with every default field, see initializeWorldData). The index is rebuilt from the world's scenes:
+ * - when forced (admin "Refresh displays", world reset)
+ * - when the visitor clicked part of a display the index doesn't know about yet (e.g. a newly dropped display scene)
+ * - when the world has no displays, or (with rescanWhenFull) none open, and the last rebuild is older than
+ *   BOOTH_RESCAN_INTERVAL_MS — so displays dropped later show up on Start Here on their own
+ * A world with no booth scenes returns an empty index rather than failing, so non-booth pages still load.
  */
 export const getBoothIndex = async (
   credentials: Credentials,
-  forceRefresh = false,
-): Promise<{ booths: BoothIndexType; world: any; worldData: WorldDataObjectType | null }> => {
+  { forceRefresh = false, rescanWhenFull = false }: { forceRefresh?: boolean; rescanWhenFull?: boolean } = {},
+): Promise<{ booths: BoothIndexType; world: any; worldData: WorldDataObjectType }> => {
   try {
     const { sceneDropId, uniqueName, urlSlug } = credentials;
 
-    const world = World.create(urlSlug, { credentials });
-    const worldData = (await world.fetchDataObject()) as WorldDataObjectType | null;
-    let booths = worldData?.booths || {};
+    const { world, worldData } = await initializeWorldData(credentials);
+    let booths = worldData.booths;
 
-    const isUnknownBooth = isBoothKeyName(uniqueName) && !!sceneDropId && !booths[sceneDropId];
+    const isUnknownBooth = isBoothSceneName(uniqueName) && !!sceneDropId && !booths[sceneDropId];
+    const boothList = Object.values(booths) as BoothIndexType[string][];
+    const needsMoreBooths = boothList.length === 0 || (rescanWhenFull && boothList.every(({ ownerId }) => !!ownerId));
+    const isRescanDue = Date.now() - (worldData.boothsIndexedAt || 0) > BOOTH_RESCAN_INTERVAL_MS;
 
-    if (forceRefresh || isUnknownBooth || Object.keys(booths).length === 0) {
+    if (forceRefresh || isUnknownBooth || (needsMoreBooths && isRescanDue)) {
       const scenesResponse = (await world.fetchScenes()) as ScenesResponseType;
       const scenes = scenesResponse?.scenes || {};
       const sceneDropIds = Object.keys(scenes);
@@ -63,7 +74,9 @@ export const getBoothIndex = async (
               // Scenes without a booth key asset (e.g. the Main Scene) aren't booths
               if (!keyAssetId) return;
 
-              const keyAsset = DroppedAsset.create(keyAssetId, urlSlug, { credentials: { ...credentials, assetId: keyAssetId } });
+              const keyAsset = DroppedAsset.create(keyAssetId, urlSlug, {
+                credentials: { ...credentials, assetId: keyAssetId },
+              });
               const boothData = (await keyAsset.fetchDataObject()) as Partial<BoothDataObjectType> | null;
               rebuilt[id] = { keyAssetId, ownerId: boothData?.ownerId || null };
             } catch (error: any) {
@@ -77,21 +90,27 @@ export const getBoothIndex = async (
       // One line per rebuild so a world with missing/misnamed booths is easy to diagnose: lists each scene's
       // asset unique names (first few) so you can see what the booth asset is actually called once dropped
       const sceneSummaries = sceneDropIds.map((id) => {
-        const names = Object.values(scenes[id]?.droppedAssets || {}).map((asset) => asset?.metaName || "(no unique name)");
+        const names = Object.values(scenes[id]?.droppedAssets || {}).map(
+          (asset) => asset?.metaName || "(no unique name)",
+        );
         const shown = names.slice(0, 8).join(", ") + (names.length > 8 ? `, +${names.length - 8} more` : "");
         return `${id} [${names.length} assets: ${shown}]`;
       });
 
-      // Don't cache an empty index (no booths built yet) — rebuild until booths exist. Do overwrite a previously
-      // cached index, though, so removed booths drop out.
-      const hadCachedBooths = Object.keys(worldData?.booths || {}).length > 0;
-      if (Object.keys(rebuilt).length > 0 || hadCachedBooths) {
-        const lockId = `world_booths_${Math.floor(Date.now() / 60000) * 60000}`;
-        if (!worldData) await world.setDataObject({ booths: rebuilt }, { lock: { lockId, releaseLock: true } });
-        else await world.updateDataObject({ booths: rebuilt }, { lock: { lockId, releaseLock: true } });
-      }
+      // Saved even when empty: boothsIndexedAt is what spaces out rebuilds in a world with no (open) displays. Removed
+      // booths drop out. Another request rebuilding at the same moment may hold the lock; this one still answers with
+      // what it found.
+      const boothsIndexedAt = Date.now();
+      const lockId = `world_booths_${Math.floor(boothsIndexedAt / 60000) * 60000}`;
+      await world
+        .updateDataObject({ booths: rebuilt, boothsIndexedAt }, { lock: { lockId, releaseLock: true } })
+        .catch(() =>
+          console.warn("[booths] Unable to save the rebuilt display index; another request may be saving it"),
+        );
 
       booths = rebuilt;
+      worldData.booths = rebuilt;
+      worldData.boothsIndexedAt = boothsIndexedAt;
     }
 
     return { booths, world, worldData };

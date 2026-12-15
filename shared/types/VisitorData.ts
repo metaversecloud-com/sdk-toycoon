@@ -97,7 +97,7 @@ export type VisitorDataObjectType = {
   boothIds: {
     [urlSlug: string]: string; // sceneDropId of this visitor's booth in that world (one booth per world)
   };
-  // Worlds that don't need a display (Start Here's allowPlayWithoutBooth: true) where this visitor pressed Start.
+  // Worlds that don't need a display (the world's allowPlayWithoutBooth: true) where this visitor pressed Start.
   // Optional: records created before this field existed don't have it.
   startedWorlds?: {
     [urlSlug: string]: boolean;

@@ -1,5 +1,5 @@
 /**
- * Wording for players without a display in worlds with Start Here's allowPlayWithoutBooth: true. It differs between a
+ * Wording for players without a display in worlds with the world's allowPlayWithoutBooth: true. It differs between a
  * world with no displays at all and one whose displays can be claimed (possibly all taken right now).
  */
 

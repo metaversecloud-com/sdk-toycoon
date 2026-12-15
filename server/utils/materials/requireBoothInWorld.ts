@@ -1,5 +1,5 @@
 import { Credentials, VisitorDataObjectType } from "../../types/index.js";
-import { BoothIndexType } from "@shared/types/BoothTypes.js";
+import { BoothIndexType, WorldDataObjectType } from "@shared/types/BoothTypes.js";
 import { getBoothIndex } from "../booths/getBoothIndex.js";
 import { getOwnedBoothSceneDropId } from "../booths/getOwnedBoothSceneDropId.js";
 import { allowsPlayWithoutBooth } from "../booths/allowsPlayWithoutBooth.js";
@@ -36,24 +36,22 @@ export const requireBoothInWorld = async (
 
 /**
  * Gameplay (materials, crafting, selling, boosters) is for players who own a booth in this world — or, in a world whose
- * Start Here asset has allowPlayWithoutBooth: true, players who pressed Start there. Throws a 403 otherwise.
- * Returns the owned booth's key asset id (to update the booth's level on level-up), or undefined without a booth.
- * Pass booths if the caller already fetched the index (ideally in parallel with its other Topia calls).
+ * World data object has allowPlayWithoutBooth: true, players who pressed Start on a Start Here sign. Throws a 403
+ * otherwise. Returns the owned booth's key asset id (to update the booth's level on level-up), or undefined without
+ * a booth. Pass what getBoothIndex returned (ideally fetched in parallel with the caller's other Topia calls).
  */
 export const requireBoothOrStart = async (
   credentials: Credentials,
   visitorData: VisitorDataObjectType,
-  action = "collecting materials",
-  prefetchedBooths?: BoothIndexType,
+  action: string,
+  { booths, worldData }: { booths: BoothIndexType; worldData: WorldDataObjectType },
 ): Promise<{ boothKeyAssetId: string | undefined }> => {
   try {
     const { profileId, urlSlug } = credentials;
-    const booths = prefetchedBooths ?? (await getBoothIndex(credentials)).booths;
     const ownedBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
     if (ownedBoothSceneDropId) return { boothKeyAssetId: booths[ownedBoothSceneDropId].keyAssetId };
 
-    // Only players without a display pay for the Start Here lookup (cached per world after the first)
-    if (!(await allowsPlayWithoutBooth(credentials))) {
+    if (!allowsPlayWithoutBooth(worldData)) {
       throw Object.assign(new Error(getClaimBoothFirstMessage(action)), { status: 403 });
     }
     if (!visitorData.startedWorlds?.[urlSlug]) {

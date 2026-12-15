@@ -17,7 +17,7 @@ import { BOOSTERS_UNLOCK_LEVEL, getBoosterForItem, getCraftedToyItem, TOY_RECIPE
 /**
  * The welcome screen on the Main Scene's "Start Here" asset — the first thing a new player sees.
  * New players learn the loop step by step (each step names the in-world object to walk to) and claim a display.
- * In worlds with Start Here's allowPlayWithoutBooth: true they can press Start and play without a display; if the
+ * In worlds with the world's allowPlayWithoutBooth: true they can press Start and play without a display; if the
  * world has displays, they can still claim one (now, or later when one opens up) and keep all their progress.
  * Once they have a display (or pressed Start), each step gets a button that teleports them to that step's station.
  * Below the steps, a Boosters card shows what comes next: grayed out and locked until BOOSTERS_UNLOCK_LEVEL, then it
@@ -94,8 +94,9 @@ export const StartHere = () => {
 
   // Boosters: the Auto-Collector's picture if its ecosystem item has one
   const boostersLocked = (visitorInventory?.level ?? 1) < BOOSTERS_UNLOCK_LEVEL;
-  const boosterIcon = Object.values(ecosystemBoosters || {}).find((item) => getBoosterForItem(item)?.id === "auto_collect")
-    ?.icon;
+  const boosterIcon = Object.values(ecosystemBoosters || {}).find(
+    (item) => getBoosterForItem(item)?.id === "auto_collect",
+  )?.icon;
 
   const nextStepText = hasStarted
     ? "Jump to any station with the buttons above."

@@ -47,8 +47,9 @@ The **Start Here** screen in the Main Scene walks new players through these step
 
 ### Canvas elements & interactions
 
-- **Start Here sign (`toycoon_start`):** opens the Start Here screen with step-by-step instructions and teleport buttons. Teleports back to the Main Scene land here. Its data object also stores the world leaderboard, which players see on the Trophy page.
+- **Start Here sign (`toycoon_start`):** opens the Start Here screen with step-by-step instructions and teleport buttons. Return teleports land at the nearest one.
 - **Stations:** the Materials Box, Toy Assembly, Cashier, and Decorations shop. Clicking one opens its page in the drawer.
+- **One game per world:** a world can have several copies of the Start Here sign and of each station. They all share the same game (the World data object), and the "Go to …" buttons teleport to the copy nearest the player.
 - **Displays (booth scenes):** each display has a key asset (`toycoon_booth`) that stores who owns it, a sign (`toycoon_sign`), and six decoration spots. Clicking an open display offers to claim it. Clicking your own display opens the decorating view, and clicking someone else's shows the owner's stats.
 
 ### Drawer pages
@@ -217,17 +218,17 @@ Badge rules live in [`shared/constants/badges.ts`](shared/constants/badges.ts).
 
 ### Required assets with unique names
 
-World builders must place these assets by hand. The app finds them by unique name.
+World builders must place these assets by hand. The app finds them by unique name; a name with a suffix added (e.g. `toycoon_materials_2`, as dropping a scene can produce) counts too. The Start Here sign and stations can be placed more than once.
 
 | Unique name | Where | Description |
 | --- | --- | --- |
-| `toycoon_start` | Main Scene | Start Here sign. Opens the Start Here screen, is where Main Scene teleports land, and stores the leaderboard data (shown on the Trophy page) |
+| `toycoon_start` | Main Scene | Start Here sign. Opens the Start Here screen; return teleports land at the nearest one |
 | `toycoon_materials` | Main Scene | Materials Box station (opens `/materials`) |
 | `toycoon_assembly` | Main Scene | Toy Assembly station (opens `/workshop`) |
 | `toycoon_cashier` | Main Scene | Cashier station (opens `/sell`) |
 | `toycoon_decorations` (or the older `toycoon_shop`) | Main Scene | Decorations shop (opens `/decorations`) |
 | `toycoon_boosters` | Main Scene | Boosters station (opens `/boosters`). Name to be confirmed with Lina |
-| `toycoon_booth` | Each display scene | The display's key asset. Exactly one per display scene. Its data object stores who owns the display |
+| `toycoon_booth` | Each display scene | The display's key asset. Exactly one per display scene (drop the display scene once per display; don't copy its assets). Its data object stores who owns the display |
 | `toycoon_sign` | Each display scene | Text sign: "Claim Me!" while open, "<Name>'s Display" once claimed |
 | `toycoon_awning`, `toycoon_lights`, `toycoon_rug` | Each display scene | Web image assets for the awning, lights, and rug spots |
 | `toycoon_slot1`, `toycoon_slot2`, `toycoon_slot3` | Each display scene | Web image assets for the three toy spots |
@@ -330,37 +331,29 @@ The source of truth for a display:
 }
 ```
 
-#### Start Here key asset (`toycoon_start`)
+#### World
 
-Stores the world leaderboard data. Players see the leaderboard on the Trophy page; this asset is just where the data is saved, because every world is guaranteed to have one. It also holds the world's display setting:
+Everything shared by the whole world lives here, so the game works as one instance however many Start Here signs, stations, or displays the world has. Missing fields are filled in from `DEFAULT_WORLD_DATA` the first time the world is read (`initializeWorldData`).
 
 ```ts
 {
-  leaderboard: {
-    [profileId]: "displayName|totalXp|level|totalToysCrafted"
-  },
-  allowPlayWithoutBooth?: boolean;   // set by hand; true = play without a display (see below). Missing/false = display required
+  booths: { [sceneDropId]: { keyAssetId: string; ownerId: string | null } };  // index of every display
+  boothsIndexedAt?: number;                                                   // ms; last time the index was rebuilt
+  boothsFullAlert?: { lastTriggeredAt: number; turnedAwayCount: number } | null;
+  leaderboard: { [profileId]: "displayName|totalXp|level|totalToysCrafted" };  // shown on the Trophy page
+  timerSpeed?: number;                                                        // admin timer multiplier
+  allowPlayWithoutBooth?: boolean;  // set by hand; true = play without a display (see below). Missing/false = display required
 }
 ```
 
-**Playing without a display.** Set `allowPlayWithoutBooth: true` on this asset's data object to let players play without claiming a display. Players without a display see a **Start** button on the Start Here screen. Pressing it records the world in the player's `startedWorlds` and opens the Materials Box, Toy Assembly, Cashier, Decorations shop, and Boosters. Decorating a display still needs a display. Everything a player earns lives in their inventory and visitor data, so nothing is lost when they get a display later, here or in another world. The server reads the setting on each `/game-state`; the asset id is cached per world.
+**Finding displays.** Each display is its own dropped booth scene (save one display as a scene and drop it once per display). The index is rebuilt from the world's scenes when someone clicks part of a display it doesn't know yet, and every couple of minutes at most while the world has no displays or none open, so newly dropped displays show up on Start Here on their own. Admins can rebuild it right away with **Refresh displays** in the admin panel.
+
+**Playing without a display.** Set `allowPlayWithoutBooth: true` on the World data object to let players play without claiming a display. Players without a display see a **Start** button on the Start Here screen. Pressing it records the world in the player's `startedWorlds` and opens the Materials Box, Toy Assembly, Cashier, Decorations shop, and Boosters. Decorating a display still needs a display. Everything a player earns lives in their inventory and visitor data, so nothing is lost when they get a display later, here or in another world.
 
 It works in two kinds of worlds:
 
 - **No displays at all:** Start is the only option.
 - **Displays, possibly all claimed:** a "Want your own display?" section appears under Start. It shows how many displays are open and a Claim button when one is free, or says to check back when they're all taken. Players can claim a display at any point, even after playing for a while. Display owners see the usual owner panel (Go to my display, abandon). A player's first Start while every display is taken counts toward the admins' "All displays are full" alert, just like a claim that finds no open display.
-
-#### World
-
-Shared by every display in the world. Kept small:
-
-```ts
-{
-  booths: { [sceneDropId]: { keyAssetId: string; ownerId: string | null } };  // index of every display
-  boothsFullAlert: { lastTriggeredAt: number; turnedAwayCount: number } | null;
-  timerSpeed: number;                                                         // admin timer multiplier
-}
-```
 
 ### How a request works
 
@@ -453,6 +446,7 @@ All routes take the Topia interactive credentials as query parameters.
 | --- | --- | --- |
 | `POST` | `/admin/clear-booth` | Release one display |
 | `POST` | `/admin/clear-inactive-booths` | Release every display inactive for 14+ days |
+| `POST` | `/admin/refresh-booths` | Rebuild the display index from the world's scenes right away |
 | `POST` | `/admin/reset-world` | Release every display in the world (players keep their progress) |
 | `POST` | `/admin/reset-leaderboard` | Clear the leaderboard |
 | `POST` | `/admin/timer-speed` | Set the world's timer multiplier |

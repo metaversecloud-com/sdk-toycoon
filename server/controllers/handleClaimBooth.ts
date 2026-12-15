@@ -28,7 +28,7 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
 
     const [{ visitor, visitorData, visitorInventory }, { booths, world, worldData }] = await Promise.all([
       initializeVisitorData(credentials),
-      getBoothIndex(credentials),
+      getBoothIndex(credentials, { rescanWhenFull: true }),
     ]);
 
     const existingBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });

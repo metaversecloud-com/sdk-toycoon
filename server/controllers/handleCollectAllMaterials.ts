@@ -26,12 +26,16 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
     const credentials = getCredentials(req.query);
 
     // ----- 1. Load everything at the same time -----
-    const [{ ecosystemMaterials }, { visitor, visitorData, visitorInventory }, { booths, worldData }] = await Promise.all([
-      getInventoryItems(credentials),
-      initializeVisitorData(credentials),
-      getBoothIndex(credentials),
-    ]);
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "collecting materials", booths);
+    const [{ ecosystemMaterials }, { visitor, visitorData, visitorInventory }, { booths, worldData }] =
+      await Promise.all([
+        getInventoryItems(credentials),
+        initializeVisitorData(credentials),
+        getBoothIndex(credentials),
+      ]);
+    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "collecting materials", {
+      booths,
+      worldData,
+    });
 
     // Manual Collect All is off while an Auto-Collector runs, since it collects every station itself
     if (getActiveBooster(visitorData.activeBoosters, "auto_collect")) {
@@ -46,8 +50,11 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
       return (
         visitorInventory.level >= material.unlockLevel &&
         owned < getMaterialCap(material.name) &&
-        getMaterialBinState(generationStartedAt, getTimerSeconds(material.spawnIntervalSeconds, worldData?.timerSpeed), now)
-          .state === "ready"
+        getMaterialBinState(
+          generationStartedAt,
+          getTimerSeconds(material.spawnIntervalSeconds, worldData?.timerSpeed),
+          now,
+        ).state === "ready"
       );
     });
 
@@ -78,7 +85,11 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
           materialsCollected += 1;
         }
       } catch (error) {
-        errorHandler({ error, functionName: "handleCollectAllMaterials", message: `Error collecting ${material.name}` });
+        errorHandler({
+          error,
+          functionName: "handleCollectAllMaterials",
+          message: `Error collecting ${material.name}`,
+        });
       }
     }
 

@@ -14,6 +14,7 @@ export * from "./handlePlaceDecoration.js";
 export * from "./handlePurchaseBooster.js";
 export * from "./handlePurchaseDecorations.js";
 export * from "./handleRemoveDecoration.js";
+export * from "./handleRefreshBooths.js";
 export * from "./handleResetLeaderboard.js";
 export * from "./handleResetWorld.js";
 export * from "./handleSellToy.js";

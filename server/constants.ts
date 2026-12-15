@@ -1,4 +1,4 @@
-import { BoothDataObjectType } from "@shared/types/BoothTypes.js";
+import { BoothDataObjectType, WorldDataObjectType } from "@shared/types/BoothTypes.js";
 import { VisitorDataObjectType } from "@shared/types/VisitorData.js";
 
 // Every booth scene must contain exactly one asset with this unique name; its data object holds the BoothData
@@ -16,15 +16,27 @@ export const getDefaultBoothData = (sceneDropId: string): BoothDataObjectType =>
   claimCount: 0,
 });
 
+// Written to the World data object the first time the world is read (see initializeWorldData). The map fields MUST be
+// present as {}: dot-path writes into a missing map (e.g. leaderboard.<profileId>) are stored as literal "a.b" keys.
+export const DEFAULT_WORLD_DATA: WorldDataObjectType = {
+  booths: {},
+  leaderboard: {},
+};
+
+// When a world has no displays, or none open, the display index is rebuilt from the world's scenes at most this often
+// (so newly dropped display scenes show up without anyone clicking them first)
+export const BOOTH_RESCAN_INTERVAL_MS = 2 * 60 * 1000;
+
 // How many open booths to try before giving up when claims collide
 export const MAX_CLAIM_ATTEMPTS = 5;
 
-// The Main Scene's "Start Here" asset — also the return-teleport destination
+// The "Start Here" sign(s): open the Start Here screen; return teleports land at the nearest one
 export const MAIN_SCENE_UNIQUE_NAME = "toycoon_start";
 
-// The Main Scene's gameplay stations, one per step on the Start Here sign (POST /teleport/<station>). Each teleport lands
-// next to the station's asset and opens its page in the drawer (path null = just teleport). A station may go by more
-// than one unique name (the first one found is used): the Decorations shop was first named toycoon_shop.
+// The gameplay stations, one per step on the Start Here sign (POST /teleport/<station>). A world may have several copies
+// of a station; each teleport lands next to the copy nearest the player and opens the station's page in the drawer.
+// A station may go by more than one unique name (copies under any of them count): the Decorations shop was first
+// named toycoon_shop.
 export const STATIONS = {
   materials: { uniqueNames: ["toycoon_materials"], path: "/materials", title: "Materials Box" },
   assembly: { uniqueNames: ["toycoon_assembly"], path: "/workshop", title: "Toy Assembly" },

@@ -11,7 +11,7 @@ export const handleResetWorld = async (req: Request, res: Response) => {
     const credentials = getCredentials(req.query);
 
     // Rebuild the index from the world's scenes so booths added or removed since it was cached are accounted for
-    const { booths, world } = await getBoothIndex(credentials, true);
+    const { booths, world } = await getBoothIndex(credentials, { forceRefresh: true });
 
     const { clearedSceneDropIds, failedSceneDropIds } = await clearBoothsWhere({
       booths,

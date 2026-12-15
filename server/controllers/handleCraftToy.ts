@@ -43,8 +43,12 @@ export const handleCraftToy = async (req: Request, res: Response) => {
     if (!recipe) throw "Valid recipeId is required";
 
     const [{ ecosystemMaterials, ecosystemToys }, { visitor, visitorData, visitorInventory }, { booths, worldData }] =
-      await Promise.all([getInventoryItems(credentials), initializeVisitorData(credentials), getBoothIndex(credentials)]);
-    await requireBoothOrStart(credentials, visitorData, "crafting toys", booths);
+      await Promise.all([
+        getInventoryItems(credentials),
+        initializeVisitorData(credentials),
+        getBoothIndex(credentials),
+      ]);
+    await requireBoothOrStart(credentials, visitorData, "crafting toys", { booths, worldData });
 
     const toy = getCraftedToyItem(recipe, Object.values(ecosystemToys));
     if (!toy) throw `The ${recipe.displayName} toy item isn't set up in the ecosystem.`;
@@ -116,7 +120,9 @@ export const handleCraftToy = async (req: Request, res: Response) => {
       // ... and give back the Instant Craft use
       await visitor
         .updateDataObject({ [timerPath]: null, ...(instantCraft ? { [usesLeftPath]: usesLeftBefore } : {}) }, {})
-        .catch((error: any) => errorHandler({ error, functionName: "handleCraftToy", message: "Error clearing craft timer" }));
+        .catch((error: any) =>
+          errorHandler({ error, functionName: "handleCraftToy", message: "Error clearing craft timer" }),
+        );
       throw craftError;
     }
 

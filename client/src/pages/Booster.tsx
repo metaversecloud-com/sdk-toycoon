@@ -12,7 +12,7 @@ import { useGameState } from "@/hooks/useGameState";
 import { useServerNow } from "@/hooks/useServerNow";
 
 // utils
-import { backendAPI, formatTime, getErrorText } from "@/utils";
+import { backendAPI, formatTime, getErrorText, hasBoothOrStarted } from "@/utils";
 import { BOOSTERS, BoosterConfigType, BoosterIdType, getActiveBooster, getBoosterForItem } from "@shared/constants";
 
 /**
@@ -40,7 +40,8 @@ const describe = (booster: BoosterConfigType) => {
 };
 
 export const Boosters = () => {
-  const { ecosystemBoosters, ownsBoothInThisWorld, visitorData, visitorInventory } = useContext(GlobalStateContext);
+  const { allowPlayWithoutBooth, ecosystemBoosters, hasStartedInThisWorld, ownsBoothInThisWorld, visitorData, visitorInventory } =
+    useContext(GlobalStateContext);
 
   // ----- Page state -----
   const { isLoading, refresh } = useGameState("boosters");
@@ -72,11 +73,11 @@ export const Boosters = () => {
   const tokens = visitorInventory?.coins || 0;
   const ownedItems = Object.values(visitorInventory?.boosters || {});
 
-  // ----- Players without a booth in this world can't use boosters yet -----
-  if (!ownsBoothInThisWorld && !isLoading) {
+  // ----- Players without a booth (or without pressing Start, where booths aren't required) can't use boosters -----
+  if (!hasBoothOrStarted({ allowPlayWithoutBooth, hasStartedInThisWorld, ownsBoothInThisWorld }) && !isLoading) {
     return (
       <PageContainer isLoading={isLoading}>
-        <ClaimBoothFirst pageTitle="Boosters" unlocks="Boosters open once you have your own display." />
+        <ClaimBoothFirst pageTitle="Boosters" whatOpens="Boosters open" />
       </PageContainer>
     );
   }

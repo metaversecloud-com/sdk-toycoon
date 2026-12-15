@@ -67,8 +67,11 @@ export interface InitialState {
   ecosystemBadges?: { [itemId: string]: InventoryItemType };
   timerSpeed?: number; // this world's timer multiplier
   ownsBoothInThisWorld?: boolean;
+  allowPlayWithoutBooth?: boolean; // true = this world can be played without a display (players press Start on the Start Here sign)
+  hasStartedInThisWorld?: boolean; // pressed Start here (only matters when allowPlayWithoutBooth is true)
   ownedBoothSceneDropId?: string | null;
   targetBooth?: TargetBoothType | null;
+  boothCount?: number; // every display in this world, claimed or not
   availableBoothCount?: number;
   boothsFullAlert?: BoothsFullAlertType | null;
   // Server clock minus client clock (ms), measured when game state loads; added to Date.now() for countdowns

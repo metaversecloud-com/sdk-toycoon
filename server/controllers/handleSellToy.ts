@@ -12,7 +12,7 @@ import {
   getLevelUpAnalytics,
   initializeVisitorData,
   modifyVisitorInventoryItem,
-  requireBoothInWorld,
+  requireBoothOrStart,
   toAnalytics,
 } from "@utils/index.js";
 import { CURRENCY_ITEM_NAME } from "../constants.js";
@@ -37,7 +37,7 @@ export const handleSellToy = async (req: Request, res: Response) => {
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    const booth = await requireBoothInWorld(credentials, visitorData, "selling toys", booths);
+    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "selling toys", booths);
 
     const toy = getCraftedToyItem(recipe, Object.values(ecosystemToys));
     if (!toy) throw `The ${recipe.displayName} toy item isn't set up in the ecosystem.`;
@@ -69,7 +69,7 @@ export const handleSellToy = async (req: Request, res: Response) => {
       // Also pays any level-up bonus, updates the booth's level, and refreshes the leaderboard
       xpResult = await awardXp({
         amount: xpEarned,
-        boothKeyAssetId: booth.keyAssetId,
+        boothKeyAssetId,
         credentials,
         saveLevelUpStats: false,
         visitor,

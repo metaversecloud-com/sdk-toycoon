@@ -7,3 +7,5 @@ export * from "./getBoothOwnerStats.js";
 export * from "./getOwnedBoothSceneDropId.js";
 export * from "./markBoothActive.js";
 export * from "./boothSpots.js";
+export * from "./allowsPlayWithoutBooth.js";
+export * from "./flagBoothsFull.js";

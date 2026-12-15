@@ -11,7 +11,7 @@ import { ErrorType } from "@/context/types";
 import { useGameState } from "@/hooks/useGameState";
 
 // utils
-import { backendAPI, getErrorText, patchGame, WORLD_OBJECTS } from "@/utils";
+import { backendAPI, getErrorText, hasBoothOrStarted, patchGame, WORLD_OBJECTS } from "@/utils";
 import { countOwnedToys, getCraftedToyItem, TOY_RECIPES, ToyRecipeType, ToyTypeId } from "@shared/constants";
 
 /**
@@ -20,7 +20,8 @@ import { countOwnedToys, getCraftedToyItem, TOY_RECIPES, ToyRecipeType, ToyTypeI
  */
 export const Sell = () => {
   const dispatch = useContext(GlobalDispatchContext);
-  const { ecosystemToys, ownsBoothInThisWorld, visitorData, visitorInventory } = useContext(GlobalStateContext);
+  const { allowPlayWithoutBooth, ecosystemToys, hasStartedInThisWorld, ownsBoothInThisWorld, visitorData, visitorInventory } =
+    useContext(GlobalStateContext);
 
   const { isLoading } = useGameState("sell");
   // The toy whose sale is in flight; one sale at a time, so every card disables while it's set
@@ -75,13 +76,13 @@ export const Sell = () => {
     }
   };
 
-  // The Cashier is locked until the player has claimed a display
-  if (!ownsBoothInThisWorld && !isLoading) {
+  // The Cashier is locked until the player has claimed a display (or pressed Start, where displays aren't required)
+  if (!hasBoothOrStarted({ allowPlayWithoutBooth, hasStartedInThisWorld, ownsBoothInThisWorld }) && !isLoading) {
     return (
       <PageContainer isLoading={isLoading}>
         <ClaimBoothFirst
           pageTitle={WORLD_OBJECTS.cashier}
-          unlocks={`The ${WORLD_OBJECTS.cashier} opens once you have your own display.`}
+          whatOpens={`The ${WORLD_OBJECTS.cashier} opens`}
         />
       </PageContainer>
     );

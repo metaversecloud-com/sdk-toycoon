@@ -11,7 +11,7 @@ import { ErrorType } from "@/context/types";
 import { useGameState } from "@/hooks/useGameState";
 
 // utils
-import { backendAPI, getErrorText, WORLD_OBJECTS } from "@/utils";
+import { backendAPI, getDecorLaterText, getErrorText, hasBoothOrStarted, WORLD_OBJECTS } from "@/utils";
 import {
   DECOR_SLOT_TYPE_LABELS,
   DecorSlotType,
@@ -33,8 +33,16 @@ const SLOT_TYPE_ORDER: DecorSlotType[] = ["toy", "rug", "awning", "lights"];
  * craft and sell.
  */
 export const Decorations = () => {
-  const { ecosystemDecorations, ecosystemToys, ownsBoothInThisWorld, visitorData, visitorInventory } =
-    useContext(GlobalStateContext);
+  const {
+    allowPlayWithoutBooth,
+    boothCount = 0,
+    ecosystemDecorations,
+    ecosystemToys,
+    hasStartedInThisWorld,
+    ownsBoothInThisWorld,
+    visitorData,
+    visitorInventory,
+  } = useContext(GlobalStateContext);
 
   const { isLoading, refresh } = useGameState("decorations");
   // The item whose purchase is in flight; one purchase at a time
@@ -63,6 +71,10 @@ export const Decorations = () => {
     }
   };
 
+  // Shopping without a display (allowPlayWithoutBooth): purchases wait for a display, here or in another world
+  const playsWithoutBooth = !!allowPlayWithoutBooth && !ownsBoothInThisWorld;
+  const worldHasBooths = boothCount > 0;
+
   const level = visitorInventory?.level || 1;
   const tokens = visitorInventory?.coins || 0;
   // Everything that can go on a display, with the kind of spot it goes on
@@ -70,11 +82,11 @@ export const Decorations = () => {
     .map((item) => ({ item, slotType: getDecorSlotType(item) }))
     .filter((entry): entry is { item: InventoryItemType; slotType: DecorSlotType } => !!entry.slotType);
 
-  // The shop is locked until the player has claimed a display
-  if (!ownsBoothInThisWorld && !isLoading) {
+  // The shop is locked until the player has claimed a display (or pressed Start, where displays aren't required)
+  if (!hasBoothOrStarted({ allowPlayWithoutBooth, hasStartedInThisWorld, ownsBoothInThisWorld }) && !isLoading) {
     return (
       <PageContainer isLoading={isLoading}>
-        <ClaimBoothFirst pageTitle={WORLD_OBJECTS.shop} unlocks="Decorating opens once you have your own display." />
+        <ClaimBoothFirst pageTitle={WORLD_OBJECTS.shop} whatOpens="The shop opens" />
       </PageContainer>
     );
   }
@@ -84,7 +96,11 @@ export const Decorations = () => {
       <div className="tc-workshop">
         <div className="tc-workshop__top">
           <h2 className="tc-sign">{WORLD_OBJECTS.shop}</h2>
-          <p className="tc-hint">Buy decorations, then set them out on your display!</p>
+          <p className="tc-hint">
+            {playsWithoutBooth
+              ? `Buy decorations now, then set them out ${getDecorLaterText(worldHasBooths)}!`
+              : "Buy decorations, then set them out on your display!"}
+          </p>
           <PlayerStats visitorInventory={visitorInventory} />
         </div>
 
@@ -121,7 +137,9 @@ export const Decorations = () => {
                           runAction(
                             item.id,
                             () => backendAPI.post("/purchase-decoration", { decorationId: item.id }),
-                            `Bought ${item.displayName}. Set it out from your display.`,
+                            playsWithoutBooth
+                              ? `Bought ${item.displayName}. Set it out ${getDecorLaterText(worldHasBooths)}.`
+                              : `Bought ${item.displayName}. Set it out from your display.`,
                           )
                         }
                       />

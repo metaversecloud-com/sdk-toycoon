@@ -10,7 +10,7 @@ import {
   getCredentials,
   getInventoryItems,
   initializeVisitorData,
-  requireBoothInWorld,
+  requireBoothOrStart,
   toAnalytics,
 } from "@utils/index.js";
 import { VisitorInventoryItemType } from "../types/index.js";
@@ -31,7 +31,7 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    const booth = await requireBoothInWorld(credentials, visitorData, "collecting materials", booths);
+    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "collecting materials", booths);
 
     // Manual Collect All is off while an Auto-Collector runs, since it collects every station itself
     if (getActiveBooster(visitorData.activeBoosters, "auto_collect")) {
@@ -88,7 +88,7 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
     const xpEarned = readyBins.reduce((total, { id, xpReward }) => total + (collected[id] ? xpReward : 0), 0);
     const xpResult =
       xpEarned > 0
-        ? await awardBonusXp({ amount: xpEarned, boothKeyAssetId: booth.keyAssetId, credentials, visitor, visitorData })
+        ? await awardBonusXp({ amount: xpEarned, boothKeyAssetId, credentials, visitor, visitorData })
         : null;
 
     // ----- 5. Badges (best effort; writes only if one was earned) -----

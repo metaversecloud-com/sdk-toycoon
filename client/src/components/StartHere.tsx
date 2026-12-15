@@ -8,32 +8,47 @@ import { GlobalStateContext } from "@/context/GlobalContext";
 
 // hooks
 import { useClaimBooth } from "@/hooks/useClaimBooth";
+import { useStartGame } from "@/hooks/useStartGame";
 
 // utils
-import { getMaterialIcons, WORLD_OBJECTS } from "@/utils";
+import { getCarriesOverText, getDecorLaterText, getMaterialIcons, hasBoothOrStarted, WORLD_OBJECTS } from "@/utils";
 import { BOOSTERS_UNLOCK_LEVEL, getBoosterForItem, getCraftedToyItem, TOY_RECIPES } from "@shared/constants";
 
 /**
  * The welcome screen on the Main Scene's "Start Here" asset — the first thing a new player sees.
  * New players learn the loop step by step (each step names the in-world object to walk to) and claim a display.
- * Once they have a display, each step gets a button that teleports them to that step's station.
+ * In worlds with Start Here's allowPlayWithoutBooth: true they can press Start and play without a display; if the
+ * world has displays, they can still claim one (now, or later when one opens up) and keep all their progress.
+ * Once they have a display (or pressed Start), each step gets a button that teleports them to that step's station.
  * Below the steps, a Boosters card shows what comes next: grayed out and locked until BOOSTERS_UNLOCK_LEVEL, then it
  * gets its own Go to button like the steps.
  */
 export const StartHere = () => {
   const {
     availableBoothCount = 0,
+    allowPlayWithoutBooth,
+    boothCount = 0,
     ecosystemBoosters,
     ecosystemMaterials,
     ecosystemToys,
+    hasStartedInThisWorld,
     ownsBoothInThisWorld,
     visitorInventory,
   } = useContext(GlobalStateContext);
   const { claimBooth, claimResult, isClaiming } = useClaimBooth();
+  const { isStarting, justStarted, startGame } = useStartGame();
   const resultRef = useRef<HTMLHeadingElement>(null);
+  const startResultRef = useRef<HTMLHeadingElement>(null);
   const [hasAbandoned, setHasAbandoned] = useState(false);
+  const canUseStations = hasBoothOrStarted({ allowPlayWithoutBooth, hasStartedInThisWorld, ownsBoothInThisWorld });
+  // Playing without a display: Start is offered, plus claiming one if this world has displays
+  const playsWithoutBooth = !!allowPlayWithoutBooth && !ownsBoothInThisWorld;
+  const worldHasBooths = boothCount > 0;
 
-  // The claim/abandon buttons disappear once used, so move focus to the result instead of stranding keyboard users
+  // The claim/abandon/start buttons disappear once used, so move focus to the result instead of stranding keyboard users
+  useEffect(() => {
+    if (justStarted) startResultRef.current?.focus();
+  }, [justStarted]);
   useEffect(() => {
     if (claimResult || hasAbandoned) resultRef.current?.focus();
   }, [claimResult, hasAbandoned]);
@@ -70,7 +85,9 @@ export const StartHere = () => {
       station: "shop",
       art: "🛍️",
       title: "Go shopping",
-      text: `Buy rugs, lights, and toys at ${WORLD_OBJECTS.shop}, then set them out on your display.`,
+      text: playsWithoutBooth
+        ? `Buy rugs, lights, and toys at ${WORLD_OBJECTS.shop} to set out ${getDecorLaterText(worldHasBooths)}.`
+        : `Buy rugs, lights, and toys at ${WORLD_OBJECTS.shop}, then set them out on your display.`,
     },
   ];
   const hasStarted = (visitorInventory?.xp ?? 0) > 0;
@@ -80,7 +97,91 @@ export const StartHere = () => {
   const boosterIcon = Object.values(ecosystemBoosters || {}).find((item) => getBoosterForItem(item)?.id === "auto_collect")
     ?.icon;
 
+  const nextStepText = hasStarted
+    ? "Jump to any station with the buttons above."
+    : `Start with step 1: go to the ${WORLD_OBJECTS.materials} and collect Wood and Fabric for your first ${firstToy.displayName}.`;
+
+  // Playing without a display: the Start button, then a welcome once started
+  const renderStartPanel = () => {
+    if (hasStartedInThisWorld) {
+      return (
+        <div className="tc-panel" role="status">
+          <h3 ref={startResultRef} tabIndex={-1} className="tc-panel__title">
+            {justStarted ? "🎉 You're all set!" : "Welcome back!"}
+          </h3>
+          <p className="p2">{nextStepText}</p>
+          <p className="p3 tc-muted">{getCarriesOverText(worldHasBooths)}</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="tc-panel">
+        <button type="button" className="tc-cta" disabled={isStarting} onClick={startGame}>
+          {isStarting ? "Starting..." : "Start"}
+        </button>
+        <p className="p3 tc-muted">
+          {worldHasBooths ? "Start playing now, no display needed. " : "No display needed in this world. "}
+          {getCarriesOverText(worldHasBooths)}
+        </p>
+      </div>
+    );
+  };
+
+  // Playing without a display in a world that has displays: claim one now if any are open, or later when one opens up
+  const renderOptionalClaimPanel = () => {
+    const hasOpenBooths = availableBoothCount > 0;
+    return (
+      <section className="tc-panel" aria-labelledby="tc-claim-later-title">
+        {hasAbandoned && (
+          <div role="status">
+            <h3 ref={resultRef} tabIndex={-1} className="tc-panel__title">
+              You gave up your display
+            </h3>
+            <p className="p2">Your toys and materials are still yours. Claim a new display whenever you're ready.</p>
+          </div>
+        )}
+        {claimResult === "allBoothsTaken" && (
+          <p ref={resultRef} tabIndex={-1} className="p2" role="status">
+            Someone just took the last open display. We've let the world admin know.
+          </p>
+        )}
+        <h3 id="tc-claim-later-title" className="tc-panel__title">
+          Want your own display?
+        </h3>
+        <p className="tc-pill">
+          <span aria-hidden="true">🎪 </span>
+          {availableBoothCount === 1 ? "1 display open" : `${availableBoothCount} displays open`}
+        </p>
+        {hasOpenBooths ? (
+          <button type="button" className="tc-cta" disabled={isClaiming} onClick={() => claimBooth()}>
+            {isClaiming ? "Claiming..." : "Claim my display"}
+          </button>
+        ) : (
+          <p className="p2">
+            All displays are taken right now. Keep playing, and check back here: you can claim one as soon as it opens
+            up.
+          </p>
+        )}
+        <p className="p3 tc-muted">
+          Your display is where you show off your toys at the craft fair. One per player in each world — it's yours to
+          keep and decorate.
+        </p>
+      </section>
+    );
+  };
+
   const renderAction = () => {
+    // allowPlayWithoutBooth: Start replaces the claim requirement; claiming stays available where there are displays
+    if (playsWithoutBooth) {
+      return (
+        <>
+          {renderStartPanel()}
+          {worldHasBooths && renderOptionalClaimPanel()}
+        </>
+      );
+    }
+
     if (claimResult === "allBoothsTaken") {
       return (
         <div className="tc-panel" role="status">
@@ -101,11 +202,7 @@ export const StartHere = () => {
           <h3 ref={resultRef} tabIndex={-1} className="tc-panel__title">
             {justClaimed ? "🎉 Your display is ready!" : "Welcome back!"}
           </h3>
-          <p className="p2">
-            {hasStarted
-              ? "Jump to any station with the buttons above."
-              : `Start with step 1: go to the ${WORLD_OBJECTS.materials} and collect Wood and Fabric for your first ${firstToy.displayName}.`}
-          </p>
+          <p className="p2">{nextStepText}</p>
           <TeleportButton destination="my-booth" className="btn btn-outline">
             Go to my display
           </TeleportButton>
@@ -163,8 +260,8 @@ export const StartHere = () => {
                 </span>
                 <span className="tc-step__title">{title}</span>
                 <span className="tc-step__text">{text}</span>
-                {/* Stations open once you have a display, so new players see the steps and the claim button */}
-                {ownsBoothInThisWorld && (
+                {/* Stations open once you have a display (or pressed Start), so new players see the steps and the button */}
+                {canUseStations && (
                   <TeleportButton destination={station} className="tc-step__go">
                     Go to {station === "assembly" || station === "shop" ? "" : "the "}
                     {WORLD_OBJECTS[station]}
@@ -194,7 +291,7 @@ export const StartHere = () => {
               <span aria-hidden="true">🔒 </span>Unlocks at level {BOOSTERS_UNLOCK_LEVEL}
             </button>
           ) : (
-            ownsBoothInThisWorld && (
+            canUseStations && (
               <TeleportButton destination="boosters" className="tc-step__go">
                 Go to {WORLD_OBJECTS.boosters}
               </TeleportButton>

@@ -12,6 +12,8 @@ jest.mock("@utils/index.js", () => ({
   toAnalytics: jest.requireActual("../utils/trackAnalytics").toAnalytics,
   rankLeaderboard: jest.requireActual("../utils/leaderboard/leaderboardEntries").rankLeaderboard,
   getLeaderboardAsset: jest.fn(),
+  allowsPlayWithoutBooth: jest.fn(),
+  flagBoothsFull: jest.fn(),
   markBoothActive: jest.fn(),
   initializeVisitorData: jest.fn(),
   getBoothIndex: jest.fn(),
@@ -54,7 +56,7 @@ const ecosystem = {
 };
 
 const setUpWorld = () => {
-  const visitor = { isAdmin: false };
+  const visitor = { isAdmin: false, updateDataObject: jest.fn().mockResolvedValue(undefined) };
   const visitorData = { boothIds: { "my-world": "booth-mine" }, daysPlayed: {}, shopsVisited: {} };
   const visitorInventory = { level: 3 };
   const booths = {
@@ -73,6 +75,7 @@ const setUpWorld = () => {
   });
   mockUtils.getBoothOwnerStats.mockResolvedValue({ toysCrafted: 4 });
   mockUtils.getOpenAnalytics.mockReturnValue([{ name: "appOpens" }]);
+  mockUtils.allowsPlayWithoutBooth.mockResolvedValue(false);
 
   return { visitor, visitorData, visitorInventory };
 };
@@ -102,6 +105,8 @@ describe("routes", () => {
       ...ecosystem,
       ownsBoothInThisWorld: true,
       ownedBoothSceneDropId: "booth-mine",
+      allowPlayWithoutBooth: false,
+      hasStartedInThisWorld: false,
       targetBooth: {
         sceneDropId: "booth-theirs",
         isClaimed: true,
@@ -111,6 +116,7 @@ describe("routes", () => {
         claimDate: 123,
         ownerStats: { toysCrafted: 4 },
       },
+      boothCount: 3,
       availableBoothCount: 1,
       isAdmin: false,
       boothsFullAlert: null, // admins only
@@ -205,5 +211,87 @@ describe("routes", () => {
     expect(res.body).toMatchObject({ success: false, error: { message: "Provided public key does not match" } });
     expect(mockUtils.initializeVisitorData).not.toHaveBeenCalled();
     expect(mockUtils.getBoothIndex).not.toHaveBeenCalled();
+  });
+
+  test("GET /game-state reports a world played without displays and whether the visitor pressed Start", async () => {
+    const { visitorData } = setUpWorld();
+    Object.assign(visitorData, { startedWorlds: { "my-world": true } });
+    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+
+    const res = await request(makeApp()).get("/api/game-state").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ allowPlayWithoutBooth: true, hasStartedInThisWorld: true });
+  });
+
+  test("POST /start-game marks this world as started in one write, with the starts analytic", async () => {
+    const { visitor } = setUpWorld();
+    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+
+    const res = await request(makeApp()).post("/api/start-game").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ success: true });
+    expect(visitor.updateDataObject).toHaveBeenCalledTimes(1);
+    expect(visitor.updateDataObject).toHaveBeenCalledWith(
+      { startedWorlds: { "my-world": true } },
+      { analytics: [{ analyticName: "starts", profileId: "profile-me", urlSlug: "my-world", uniqueKey: "profile-me" }] },
+    );
+  });
+
+  test("POST /start-game keeps other worlds' starts and doesn't write again once started here", async () => {
+    const { visitor, visitorData } = setUpWorld();
+    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+
+    Object.assign(visitorData, { startedWorlds: { "other-world": true } });
+    await request(makeApp()).post("/api/start-game").query(baseCreds);
+    expect(visitor.updateDataObject).toHaveBeenCalledWith(
+      { startedWorlds: { "other-world": true, "my-world": true } },
+      expect.anything(),
+    );
+
+    visitor.updateDataObject.mockClear();
+    Object.assign(visitorData, { startedWorlds: { "my-world": true } });
+    const res = await request(makeApp()).post("/api/start-game").query(baseCreds);
+    expect(res.status).toBe(200);
+    expect(visitor.updateDataObject).not.toHaveBeenCalled();
+  });
+
+  test("POST /start-game is rejected in worlds that require a display", async () => {
+    const { visitor } = setUpWorld();
+
+    const res = await request(makeApp()).post("/api/start-game").query(baseCreds);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ success: false, message: "Claim a display at the Start Here sign to play here." });
+    expect(visitor.updateDataObject).not.toHaveBeenCalled();
+  });
+
+  test("POST /start-game counts toward the displays-full alert when every display is taken", async () => {
+    setUpWorld();
+    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+    const world = { id: "world" };
+    const worldData = { boothsFullAlert: { turnedAwayCount: 2 } };
+    mockUtils.getBoothIndex.mockResolvedValue({
+      booths: { "booth-a": { keyAssetId: "key-a", ownerId: "profile-a" } },
+      world,
+      worldData,
+    });
+
+    const res = await request(makeApp()).post("/api/start-game").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(mockUtils.flagBoothsFull).toHaveBeenCalledWith({ credentials: expect.anything(), world, worldData });
+  });
+
+  test("POST /start-game doesn't flag the alert when a display is open or the world has none", async () => {
+    setUpWorld(); // has an open display
+    mockUtils.allowsPlayWithoutBooth.mockResolvedValue(true);
+    await request(makeApp()).post("/api/start-game").query(baseCreds);
+
+    mockUtils.getBoothIndex.mockResolvedValue({ booths: {}, world: {}, worldData: null });
+    await request(makeApp()).post("/api/start-game").query(baseCreds);
+
+    expect(mockUtils.flagBoothsFull).not.toHaveBeenCalled();
   });
 });

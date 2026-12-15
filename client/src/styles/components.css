@@ -39,18 +39,17 @@ html {
   min-height: 100%;
   color: var(--tc-ink);
   background:
-    /* linear-gradient(to bottom, var(--tc-wall) 0, var(--tc-wall-shade) 156px, transparent 156px), */
-    repeating-linear-gradient(
-      90deg,
-      var(--tc-floor-1) 0,
-      var(--tc-floor-1) 44px,
-      var(--tc-floor-seam) 44px,
-      var(--tc-floor-seam) 46px,
-      var(--tc-floor-2) 46px,
-      var(--tc-floor-2) 90px,
-      var(--tc-floor-seam) 90px,
-      var(--tc-floor-seam) 92px
-    );
+    /* linear-gradient(to bottom, var(--tc-wall) 0, var(--tc-wall-shade) 156px, transparent 156px), */ repeating-linear-gradient(
+    90deg,
+    var(--tc-floor-1) 0,
+    var(--tc-floor-1) 44px,
+    var(--tc-floor-seam) 44px,
+    var(--tc-floor-seam) 46px,
+    var(--tc-floor-2) 46px,
+    var(--tc-floor-2) 90px,
+    var(--tc-floor-seam) 90px,
+    var(--tc-floor-seam) 92px
+  );
   background-color: var(--tc-floor-1);
 }
 
@@ -366,20 +365,20 @@ button.tc-bubble:focus-visible,
   max-width: 60px;
   aspect-ratio: 1;
   border-radius: 10px;
-  border: 2px solid var(--tc-cream-edge);
+  border: 1px solid var(--tc-cream-edge);
   background: var(--tc-cream);
-  font-size: 1.3rem;
+  /* font-size: 1.3rem; */
 }
 
 .tc-inventory-bar__item img {
-  width: 60%;
-  height: 60%;
+  width: 70%;
   object-fit: contain;
+  position: absolute;
+  top: 0;
 }
 
 .tc-inventory-bar__count {
   position: absolute;
-  right: 2px;
   bottom: 0;
   color: var(--tc-ink);
   font-size: 0.62rem;
@@ -621,7 +620,9 @@ button.tc-bubble:focus-visible,
   font-family: inherit;
   font-size: 1.15rem;
   font-weight: 800;
-  box-shadow: 0 4px 0 var(--tc-gold-dark), var(--tc-shadow-soft);
+  box-shadow:
+    0 4px 0 var(--tc-gold-dark),
+    var(--tc-shadow-soft);
   cursor: pointer;
 }
 
@@ -631,7 +632,9 @@ button.tc-bubble:focus-visible,
 
 .tc-cta:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--tc-gold-dark), var(--tc-shadow-soft);
+  box-shadow:
+    0 2px 0 var(--tc-gold-dark),
+    var(--tc-shadow-soft);
 }
 
 .tc-cta:focus-visible {
@@ -656,7 +659,7 @@ button.tc-bubble:focus-visible,
 .tc-unlock-hint {
   justify-self: center;
   width: fit-content;
-  margin: 0 auto 20px;
+  margin: 20px auto;
   font-size: 0.9rem;
 }
 

@@ -66,7 +66,10 @@ export interface GameStateResponseType {
   ecosystemBadges: { [itemId: string]: InventoryItemType }; // every BADGE item, for the trophy's Badges tab
   ownsBoothInThisWorld: boolean;
   ownedBoothSceneDropId: string | null;
+  allowPlayWithoutBooth: boolean; // true when Start Here's data object has allowPlayWithoutBooth: true (play without a display)
+  hasStartedInThisWorld: boolean; // pressed Start here (only used when allowPlayWithoutBooth is true)
   targetBooth: TargetBoothType | null; // null when the clicked asset isn't part of a booth scene (e.g. Main Scene)
+  boothCount: number; // every display in this world, claimed or not (0 = a world without displays)
   availableBoothCount: number;
   isAdmin: boolean;
   boothsFullAlert: BoothsFullAlertType | null; // only populated for admins

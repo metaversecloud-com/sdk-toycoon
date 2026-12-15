@@ -18,7 +18,7 @@ import {
   getInventoryItems,
   initializeVisitorData,
   modifyVisitorInventoryItem,
-  requireBoothInWorld,
+  requireBoothOrStart,
   toAnalytics,
 } from "@utils/index.js";
 
@@ -41,7 +41,7 @@ export const handleCollectToy = async (req: Request, res: Response) => {
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    const booth = await requireBoothInWorld(credentials, visitorData, "crafting toys", booths);
+    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "crafting toys", booths);
 
     const toy = getCraftedToyItem(recipe, Object.values(ecosystemToys));
     if (!toy) throw `The ${recipe.displayName} toy item isn't set up in the ecosystem.`;
@@ -81,7 +81,7 @@ export const handleCollectToy = async (req: Request, res: Response) => {
         modifyVisitorInventoryItem({ credentials, visitor, id: toy.id, quantity: 1 }),
         awardBonusXp({
           amount: getCraftXp(recipe), // time-based XP from shared/constants/economy.ts
-          boothKeyAssetId: booth.keyAssetId,
+          boothKeyAssetId,
           credentials,
           totalToysCrafted,
           visitor,

@@ -20,6 +20,7 @@ import {
   handleResetWorld,
   handleSellToy,
   handleSetTimerSpeed,
+  handleStartGame,
   handleStartMaterial,
   handleTeleportToMainScene,
   handleTeleportToMyBooth,
@@ -55,6 +56,7 @@ router.get("/player-state", handleGetPlayerState);
 router.get("/leaderboard", handleGetLeaderboard);
 router.post("/claim-booth", handleClaimBooth);
 router.post("/abandon-booth", handleAbandonBooth);
+router.post("/start-game", handleStartGame);
 router.post("/purchase-decoration", handlePurchaseDecoration);
 router.post("/place-decoration", handlePlaceDecoration);
 router.post("/remove-decoration", handleRemoveDecoration);

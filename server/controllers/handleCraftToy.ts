@@ -22,7 +22,7 @@ import {
   getInventoryItems,
   initializeVisitorData,
   modifyVisitorInventoryItem,
-  requireBoothInWorld,
+  requireBoothOrStart,
   toAnalytics,
 } from "@utils/index.js";
 import { VisitorInventoryItemType } from "../types/index.js";
@@ -44,7 +44,7 @@ export const handleCraftToy = async (req: Request, res: Response) => {
 
     const [{ ecosystemMaterials, ecosystemToys }, { visitor, visitorData, visitorInventory }, { booths, worldData }] =
       await Promise.all([getInventoryItems(credentials), initializeVisitorData(credentials), getBoothIndex(credentials)]);
-    await requireBoothInWorld(credentials, visitorData, "crafting toys", booths);
+    await requireBoothOrStart(credentials, visitorData, "crafting toys", booths);
 
     const toy = getCraftedToyItem(recipe, Object.values(ecosystemToys));
     if (!toy) throw `The ${recipe.displayName} toy item isn't set up in the ecosystem.`;

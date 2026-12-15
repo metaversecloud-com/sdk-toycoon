@@ -9,6 +9,7 @@ import {
   getInventoryItems,
   getOwnedBoothSceneDropId,
   initializeVisitorData,
+  allowsPlayWithoutBooth,
   markBoothActive,
   saveBadgeProgress,
   settleAutoCollect,
@@ -23,7 +24,7 @@ import { GameStateResponseType, TargetBoothType } from "@shared/types/BoothTypes
  * - the player's data object and inventory, and every ecosystem item the pages show (materials, toys, decor, boosters,
  *   badges)
  * - which display the player owns in this world, and the display they clicked (if any): claimed? by whom? their stats?
- * - world settings: timer speed, open display count, and (admins only) the all-displays-full alert
+ * - world settings: whether players can play without a display (Start Here's allowPlayWithoutBooth), timer speed, open display count, and (admins only) the all-displays-full alert
  * Opening the app also settles a running Auto-Collector, marks the player's display as active, counts today as a day
  * played (and a visit to someone else's display), and sends the open analytics when the page sends its name (?page=).
  * Optional query flags: forceRefreshBooths (rebuild the display index), forceRefreshInventory (skip the item cache).
@@ -35,9 +36,10 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     const forceRefreshBooths = req.query.forceRefreshBooths === "true";
     const forceRefreshInventory = req.query.forceRefreshInventory === "true";
 
-    const [{ visitor, visitorData, visitorInventory }, { booths, worldData }] = await Promise.all([
+    const [{ visitor, visitorData, visitorInventory }, { booths, worldData }, allowPlayWithoutBooth] = await Promise.all([
       initializeVisitorData(credentials, { forceRefreshInventory, shouldGetVisitorDetails: true }),
       getBoothIndex(credentials, forceRefreshBooths),
+      allowsPlayWithoutBooth(credentials),
     ]);
     // Cached (and already refreshed above if forced), so this doesn't cost an extra API call
     const { ecosystemBoosters, ecosystemBadges, ecosystemDecorations, ecosystemMaterials, ecosystemToys } = await getInventoryItems(credentials);
@@ -129,7 +131,10 @@ export const handleGetGameState = async (req: Request, res: Response) => {
       ecosystemBadges,
       ownsBoothInThisWorld: !!ownedBoothSceneDropId,
       ownedBoothSceneDropId,
+      allowPlayWithoutBooth,
+      hasStartedInThisWorld: !!visitorData.startedWorlds?.[urlSlug],
       targetBooth,
+      boothCount: Object.keys(booths).length,
       availableBoothCount: Object.values(booths).filter(({ ownerId }) => !ownerId).length,
       isAdmin,
       boothsFullAlert: isAdmin ? worldData?.boothsFullAlert || null : null,

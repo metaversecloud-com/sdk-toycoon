@@ -14,13 +14,13 @@ import {
   getInventoryItems,
   initializeVisitorData,
   modifyVisitorInventoryItem,
-  requireBoothInWorld,
+  requireBoothOrStart,
 } from "@utils/index.js";
 
 /**
  * Activates ONE booster the player owns ({ boosterId }): uses it up and starts its timer.
  * The timer is written under a one-shot lock, so a double-click can't use up two boosters.
- * Requires a booth in this world (Auto-Collector only pays out for players with a booth).
+ * Requires a booth in this world, or having pressed Start in a world where booths aren't required.
  */
 export const handleActivateBooster = async (req: Request, res: Response) => {
   try {
@@ -36,7 +36,7 @@ export const handleActivateBooster = async (req: Request, res: Response) => {
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    await requireBoothInWorld(credentials, visitorData, "activating boosters", booths);
+    await requireBoothOrStart(credentials, visitorData, "activating boosters", booths);
 
     const item = Object.values(ecosystemBoosters).find((candidate) => getBoosterForItem(candidate)?.id === booster.id);
     if (!item) throw `${booster.displayName} isn't set up in the ecosystem yet.`;

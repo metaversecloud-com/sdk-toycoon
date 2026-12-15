@@ -17,6 +17,7 @@ import {
   backendAPI,
   getErrorText,
   getMaterialIcons,
+  hasBoothOrStarted,
   patchGame,
   WORLD_OBJECTS,
   XpResultType,
@@ -50,8 +51,10 @@ import { getMaterialBinState } from "@shared/utils/getMaterialBinState";
 export const Workshop = () => {
   const dispatch = useContext(GlobalDispatchContext);
   const {
+    allowPlayWithoutBooth,
     ecosystemMaterials,
     ecosystemToys,
+    hasStartedInThisWorld,
     ownsBoothInThisWorld,
     serverTimeOffset,
     timerSpeed,
@@ -172,13 +175,13 @@ export const Workshop = () => {
     }
   };
 
-  // ----- Players without a booth in this world can't craft yet -----
-  if (!ownsBoothInThisWorld && !isLoading) {
+  // ----- Players without a booth (or without pressing Start, where booths aren't required) can't craft -----
+  if (!hasBoothOrStarted({ allowPlayWithoutBooth, hasStartedInThisWorld, ownsBoothInThisWorld }) && !isLoading) {
     return (
       <PageContainer isLoading={isLoading}>
         <ClaimBoothFirst
           pageTitle={WORLD_OBJECTS.assembly}
-          unlocks={`${WORLD_OBJECTS.assembly} opens once you have your own display.`}
+          whatOpens={`${WORLD_OBJECTS.assembly} opens`}
         />
       </PageContainer>
     );

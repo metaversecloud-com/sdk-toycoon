@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import {
   claimBooth,
   errorHandler,
+  flagBoothsFull,
   getBoothSpots,
   getBoothIndex,
   getCredentials,
@@ -111,24 +112,7 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
       });
     }
 
-    // TODO: delivery mechanism for this alert is still TBD with the team — for now it's a flag shown in the admin view
-    await world
-      .updateDataObject(
-        {
-          boothsFullAlert: {
-            lastTriggeredAt: Date.now(),
-            turnedAwayCount: (worldData?.boothsFullAlert?.turnedAwayCount || 0) + 1,
-          },
-        },
-        { analytics: [{ analyticName: "boothClaimsTurnedAway", profileId, urlSlug, uniqueKey: profileId }] },
-      )
-      .catch((error: any) =>
-        errorHandler({
-          error,
-          functionName: "handleClaimBooth",
-          message: "Error flagging all-booths-taken alert",
-        }),
-      );
+    await flagBoothsFull({ credentials, world, worldData });
 
     const response: ClaimBoothResponseType = { result: "allBoothsTaken", ownedBoothSceneDropId: null };
     return res.json({ ...response, success: true });

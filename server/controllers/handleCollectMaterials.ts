@@ -17,7 +17,7 @@ import {
 export const handleCollectMaterial = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { booth, generationStartedAt, material, state, visitor, visitorData, visitorInventory } = await getMaterialBin(
+    const { boothKeyAssetId, generationStartedAt, material, state, visitor, visitorData, visitorInventory } = await getMaterialBin(
       credentials,
       req.body?.materialId,
     );
@@ -32,7 +32,7 @@ export const handleCollectMaterial = async (req: Request, res: Response) => {
       alongsideGrant:
         material.xpReward > 0
           ? () =>
-              awardBonusXp({ amount: material.xpReward, boothKeyAssetId: booth.keyAssetId, credentials, visitor, visitorData })
+              awardBonusXp({ amount: material.xpReward, boothKeyAssetId, credentials, visitor, visitorData })
           : undefined,
       alsoWrite: { materialsCollected },
       analytics: toAnalytics(credentials, [{ name: "materialCollects", incrementBy: 1 }]),

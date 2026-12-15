@@ -42,8 +42,11 @@ const globalReducer = (state: InitialState, action: ActionType) => {
         ecosystemBadges: payload.ecosystemBadges,
         timerSpeed: payload.timerSpeed,
         ownsBoothInThisWorld: payload.ownsBoothInThisWorld,
+        allowPlayWithoutBooth: payload.allowPlayWithoutBooth,
+        hasStartedInThisWorld: payload.hasStartedInThisWorld,
         ownedBoothSceneDropId: payload.ownedBoothSceneDropId,
         targetBooth: payload.targetBooth,
+        boothCount: payload.boothCount,
         availableBoothCount: payload.availableBoothCount,
         boothsFullAlert: payload.boothsFullAlert,
         // How far the server's clock is from this computer's, so countdowns match the server's timers

@@ -26,6 +26,7 @@ import {
   applyXpResult,
   backendAPI,
   getErrorText,
+  hasBoothOrStarted,
   patchGame,
   WORLD_OBJECTS,
   XpResultType,
@@ -59,8 +60,10 @@ export const Materials = () => {
   const dispatch = useContext(GlobalDispatchContext);
   const {
     autoCollectAway,
+    allowPlayWithoutBooth,
     ecosystemMaterials,
     hasInteractiveParams,
+    hasStartedInThisWorld,
     ownsBoothInThisWorld,
     serverTimeOffset,
     timerSpeed,
@@ -96,7 +99,9 @@ export const Materials = () => {
   const allMaterials = Object.values(ecosystemMaterials || {});
   const materials = allMaterials.filter(({ unlockLevel }) => unlockLevel <= level);
   const lockedMaterials = allMaterials.filter(({ unlockLevel }) => unlockLevel > level);
-  const nextUnlockLevel = lockedMaterials.length ? Math.min(...lockedMaterials.map(({ unlockLevel }) => unlockLevel)) : null;
+  const nextUnlockLevel = lockedMaterials.length
+    ? Math.min(...lockedMaterials.map(({ unlockLevel }) => unlockLevel))
+    : null;
   const nextUnlockCount = lockedMaterials.filter(({ unlockLevel }) => unlockLevel === nextUnlockLevel).length;
 
   const stations = materials.map((baseMaterial) => {
@@ -163,10 +168,13 @@ export const Materials = () => {
       });
     const wait = Math.min(autoState.endsAt - serverNow, ...waits);
     // +1.2s so the server's clock has passed the boundary; never faster than every 2.5s however many stations line up
-    const timer = setTimeout(async () => {
-      await refreshQuietly();
-      setRefreshTick((tick) => tick + 1);
-    }, Math.max(2500, wait + 1200));
+    const timer = setTimeout(
+      async () => {
+        await refreshQuietly();
+        setRefreshTick((tick) => tick + 1);
+      },
+      Math.max(2500, wait + 1200),
+    );
     return () => clearTimeout(timer);
   }, [autoActive, autoState?.startedAt, autoState?.endsAt, refreshTick]);
 
@@ -233,7 +241,11 @@ export const Materials = () => {
   const ownedItem = (material: InventoryItemType): VisitorInventoryItemType =>
     visitorInventory?.materials[material.id] ??
     ({ ...material, ecosystemItemId: material.id, quantity: 0, availableQuantity: 0 } as VisitorInventoryItemType);
-  const withQuantity = (item: VisitorInventoryItemType, quantity: number) => ({ ...item, quantity, availableQuantity: quantity });
+  const withQuantity = (item: VisitorInventoryItemType, quantity: number) => ({
+    ...item,
+    quantity,
+    availableQuantity: quantity,
+  });
 
   // XP shown right away for collecting; the server's reply has the confirmed total (and any level-up)
   const previousXp = visitorInventory?.xp ?? 0;
@@ -329,7 +341,9 @@ export const Materials = () => {
 
     patchGame(dispatch, {
       materialTimers: Object.fromEntries(ready.map(({ name }) => [name, null])),
-      materials: Object.fromEntries(previous.map(({ material, item }) => [material.id, withQuantity(item, item.quantity + 1)])),
+      materials: Object.fromEntries(
+        previous.map(({ material, item }) => [material.id, withQuantity(item, item.quantity + 1)]),
+      ),
       ...xpPatch(previousXp + ready.reduce((total, { xpReward }) => total + xpReward, 0)),
     });
     setBusy("all", true);
@@ -367,14 +381,11 @@ export const Materials = () => {
     }
   };
 
-  // ----- Players without a booth in this world can't use the stations yet -----
-  if (!ownsBoothInThisWorld) {
+  // ----- Players without a booth (or without pressing Start, where booths aren't required) can't use the stations -----
+  if (!hasBoothOrStarted({ allowPlayWithoutBooth, hasStartedInThisWorld, ownsBoothInThisWorld })) {
     return (
       <PageContainer isLoading={isLoading}>
-        <ClaimBoothFirst
-          pageTitle={WORLD_OBJECTS.materials}
-          unlocks="The material stations open once you have your own display."
-        />
+        <ClaimBoothFirst pageTitle={WORLD_OBJECTS.materials} whatOpens="The material stations open" />
       </PageContainer>
     );
   }
@@ -385,13 +396,17 @@ export const Materials = () => {
       <div className="tc-workshop">
         <div className="tc-workshop__top">
           <h2 className="tc-sign">{WORLD_OBJECTS.materials}</h2>
-          <p className="tc-hint">{autoActive ? "Sit back and watch your stations work!" : "Start a station, wait, then collect!"}</p>
+          <p className="tc-hint">
+            {autoActive ? "Sit back and watch your stations work!" : "Start a station, wait, then collect!"}
+          </p>
           {autoState && <AutoCollectBanner endsAt={autoState.endsAt} now={now} />}
           <PlayerStats visitorInventory={visitorInventory} />
         </div>
 
         {/* What the Auto-Collector delivered since the player last looked */}
-        {autoCollectAway && !isLoading && <AutoCollectAwayCard summary={autoCollectAway} onDismiss={handleDismissAway} />}
+        {autoCollectAway && !isLoading && (
+          <AutoCollectAwayCard summary={autoCollectAway} onDismiss={handleDismissAway} />
+        )}
 
         {allMaterials.length === 0 ? (
           <p className="tc-hint mx-4 mb-6">No materials are set up yet.</p>
@@ -418,9 +433,9 @@ export const Materials = () => {
         )}
 
         {nextUnlockLevel !== null && (
-          <p className="tc-hint tc-unlock-hint">
-            <span aria-hidden="true">🔒</span>
-            Reach level {nextUnlockLevel} to unlock {nextUnlockCount} more {nextUnlockCount === 1 ? "material" : "materials"}
+          <p className="tc-hint tc-unlock-hint mt-4">
+            Reach level {nextUnlockLevel} to unlock {nextUnlockCount} more{" "}
+            {nextUnlockCount === 1 ? "material" : "materials"}
           </p>
         )}
       </div>

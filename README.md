@@ -304,6 +304,7 @@ Stores each player's progress. Defaults are in `DEFAULT_VISITOR_DATA` in [`serve
 
   // Displays and decor
   boothIds: { [urlSlug]: sceneDropId };                      // the display owned in each world
+  startedWorlds?: { [urlSlug]: true };                       // pressed Start where allowPlayWithoutBooth is true
   placedDecorations: { [spot]: { [urlSlug]: itemName | null } };
   decorToys: { [itemId]: number };
 
@@ -331,15 +332,23 @@ The source of truth for a display:
 
 #### Start Here key asset (`toycoon_start`)
 
-Stores the world leaderboard data. Players see the leaderboard on the Trophy page; this asset is just where the data is saved, because every world is guaranteed to have one:
+Stores the world leaderboard data. Players see the leaderboard on the Trophy page; this asset is just where the data is saved, because every world is guaranteed to have one. It also holds the world's display setting:
 
 ```ts
 {
   leaderboard: {
     [profileId]: "displayName|totalXp|level|totalToysCrafted"
-  }
+  },
+  allowPlayWithoutBooth?: boolean;   // set by hand; true = play without a display (see below). Missing/false = display required
 }
 ```
+
+**Playing without a display.** Set `allowPlayWithoutBooth: true` on this asset's data object to let players play without claiming a display. Players without a display see a **Start** button on the Start Here screen. Pressing it records the world in the player's `startedWorlds` and opens the Materials Box, Toy Assembly, Cashier, Decorations shop, and Boosters. Decorating a display still needs a display. Everything a player earns lives in their inventory and visitor data, so nothing is lost when they get a display later, here or in another world. The server reads the setting on each `/game-state`; the asset id is cached per world.
+
+It works in two kinds of worlds:
+
+- **No displays at all:** Start is the only option.
+- **Displays, possibly all claimed:** a "Want your own display?" section appears under Start. It shows how many displays are open and a Claim button when one is free, or says to check back when they're all taken. Players can claim a display at any point, even after playing for a while. Display owners see the usual owner panel (Go to my display, abandon). A player's first Start while every display is taken counts toward the admins' "All displays are full" alert, just like a claim that finds no open display.
 
 #### World
 
@@ -401,6 +410,7 @@ All routes take the Topia interactive credentials as query parameters.
 | --- | --- | --- |
 | `POST` | `/claim-booth` | Claim the clicked display, or the next open one |
 | `POST` | `/abandon-booth` | Give up the player's display |
+| `POST` | `/start-game` | The Start button in worlds with `allowPlayWithoutBooth: true`: marks the world as started so the stations open |
 
 ### Gameplay
 

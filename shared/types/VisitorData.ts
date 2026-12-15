@@ -97,6 +97,11 @@ export type VisitorDataObjectType = {
   boothIds: {
     [urlSlug: string]: string; // sceneDropId of this visitor's booth in that world (one booth per world)
   };
+  // Worlds that don't need a display (Start Here's allowPlayWithoutBooth: true) where this visitor pressed Start.
+  // Optional: records created before this field existed don't have it.
+  startedWorlds?: {
+    [urlSlug: string]: boolean;
+  };
   // Boosters currently running, by booster id. null/missing = not active. See getActiveBooster.
   activeBoosters: {
     [boosterId: string]: BoosterActiveStateType | null;

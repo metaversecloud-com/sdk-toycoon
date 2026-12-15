@@ -20,17 +20,12 @@ export type AwardXpResultType = {
   tokens: number | null; // new Toy Token balance if a bonus was paid, otherwise null (unchanged)
 };
 
-// The analytics for reaching new levels: one toycoon_level_up plus a levelUps-<level> per level gained
-export const getLevelUpAnalytics = (credentials: Credentials, levelsGained: number[]): AnalyticType[] => {
-  const { profileId, urlSlug } = credentials;
-  return [
-    { analyticName: "toycoon_level_up", profileId, urlSlug, uniqueKey: profileId },
-    ...toAnalytics(
-      credentials,
-      levelsGained.map((newLevel) => ({ name: `levelUps-${newLevel}` })),
-    ),
-  ];
-};
+// The analytics for reaching new levels: a levelUps-<level> per level gained
+export const getLevelUpAnalytics = (credentials: Credentials, levelsGained: number[]): AnalyticType[] =>
+  toAnalytics(
+    credentials,
+    levelsGained.map((newLevel) => ({ name: `levelUps-${newLevel}` })),
+  );
 
 /**
  * Grants XP (collecting materials, finishing a toy, selling) and handles any level-up it causes: each level gained pays

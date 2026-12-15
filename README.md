@@ -31,8 +31,8 @@ The game is built for classrooms. Timers, material caps, and shelf caps set the 
 
 ## How to Play
 
-1. **Claim a display:** Walk up to an open display, whose sign reads **"Claim Me!"**, and claim it. The sign changes to **"<Your Name>'s Display"**. Each player can own one display per world.
-2. **Gather materials:** At the **Materials Box**, start a material's timer. When it finishes, press **Collect**. **Collect All** grabs everything that's ready at once.
+1. **Claim a display:** Walk up to an open display, whose sign reads **"Claim Me!"**, and claim it, or claim one from the **Start Here** screen. The sign changes to **"<Your Name>'s Display"**. Each player can own one display per world. After claiming, the player is teleported to their display, its drawer opens, and it points them to the **Materials Box**. Players who don't own a **Blue Rug** yet get one free, with a toast telling them to place it in their new display.
+2. **Gather materials:** New players start with 1 Wood and 1 Fabric. At the **Materials Box**, start a material's timer. When it finishes, press **Collect**. **Collect All** grabs everything that's ready at once. The first time a player who has never crafted has enough for a Rocking Horse, a toast says "You have enough to craft! Head to Toy Assembly."
 3. **Craft toys:** At **Toy Assembly**, spend materials to craft a toy. Crafting goes Craft → Work in Progress → Collect. Only one of each toy can be crafting at a time.
 4. **Sell toys:** At the **Cashier**, sell toys for coins and XP. Players can pick a quantity or use **Sell all**.
 5. **Level up:** XP unlocks new materials, toys, and decorations, and each level-up pays a one-time coin bonus, with confetti. Reaching level 2 also announces that boosters are unlocked.
@@ -54,16 +54,16 @@ The **Start Here** screen in the Main Scene walks new players through these step
 
 ### Drawer pages
 
-| Page | Route | What it does |
-| --- | --- | --- |
-| Start Here / Display | `/` | Start Here steps in the Main Scene. In a display, it shows the claim prompt, the owner's decorating view, or another player's stats |
-| Materials Box | `/materials` | Start and collect material timers, plus Collect All |
-| Toy Assembly | `/workshop` | Craft toys and collect finished ones |
-| Cashier | `/sell` | Sell toys by quantity or all at once |
-| Decorations | `/decorations` | Buy rugs, awnings, lights, and decoration toys |
-| Boosters | `/boosters` | Buy and activate boosters, with live countdowns |
-| Trophy | `/trophy` | World leaderboard and all 25 badges |
-| Teleport | `/teleport` | Handles teleport links |
+| Page                 | Route          | What it does                                                                                                                        |
+| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Start Here / Display | `/`            | Start Here steps in the Main Scene. In a display, it shows the claim prompt, the owner's decorating view, or another player's stats |
+| Materials Box        | `/materials`   | Start and collect material timers, plus Collect All                                                                                 |
+| Toy Assembly         | `/workshop`    | Craft toys and collect finished ones                                                                                                |
+| Cashier              | `/sell`        | Sell toys by quantity or all at once                                                                                                |
+| Decorations          | `/decorations` | Buy rugs, awnings, lights, and decoration toys                                                                                      |
+| Boosters             | `/boosters`    | Buy and activate boosters, with live countdowns                                                                                     |
+| Trophy               | `/trophy`      | World leaderboard and all 25 badges                                                                                                 |
+| Teleport             | `/teleport`    | Handles teleport links                                                                                                              |
 
 ### Player features
 
@@ -77,13 +77,13 @@ The **Start Here** screen in the Main Scene walks new players through these step
 - **Access:** world admins see an admin button in the drawer. Admin status always comes from Topia on the server, never from the client.
 - **Timer speed:** pick a preset or type a custom multiplier (0.1× to 50×) to change how long every material and craft timer takes in this world:
 
-  | Preset | Multiplier |
-  | --- | --- |
-  | Half time | 0.5× (twice as fast) |
-  | Default | 1× |
-  | Slow | 2× |
-  | Very slow | 6× |
-  | Super slow | 20× |
+  | Preset     | Multiplier           |
+  | ---------- | -------------------- |
+  | Half time  | 0.5× (twice as fast) |
+  | Default    | 1×                   |
+  | Slow       | 2×                   |
+  | Very slow  | 6×                   |
+  | Super slow | 20×                  |
 
 - **Clear a display:** release one display back to "Claim Me!" and reset its decorations.
 - **Clear inactive displays:** release every display whose owner hasn't used it in **14 days**.
@@ -97,45 +97,45 @@ The **Start Here** screen in the Main Scene walks new players through these step
 
 Every balancing number lives in code, so it's easy to find and change:
 
-| What | Where |
-| --- | --- |
-| Material timers, caps, unlock levels, XP rates, boosters | [`shared/constants/economy.ts`](shared/constants/economy.ts) |
-| Toy recipes, sell prices, craft times, shelf caps, level-up bonuses | [`shared/constants/recipes.ts`](shared/constants/recipes.ts) |
-| Level XP thresholds | [`shared/levels.ts`](shared/levels.ts) |
-| Decoration spots, unlock levels, default price | [`shared/constants/decor.ts`](shared/constants/decor.ts) |
-| Timer speed presets | [`shared/constants/timerSpeed.ts`](shared/constants/timerSpeed.ts) |
+| What                                                                | Where                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Material timers, caps, unlock levels, XP rates, boosters            | [`shared/constants/economy.ts`](shared/constants/economy.ts)       |
+| Toy recipes, sell prices, craft times, shelf caps, level-up bonuses | [`shared/constants/recipes.ts`](shared/constants/recipes.ts)       |
+| Level XP thresholds                                                 | [`shared/levels.ts`](shared/levels.ts)                             |
+| Decoration spots, unlock levels, default price                      | [`shared/constants/decor.ts`](shared/constants/decor.ts)           |
+| Timer speed presets                                                 | [`shared/constants/timerSpeed.ts`](shared/constants/timerSpeed.ts) |
 
 An item's ecosystem metadata (see [Ecosystem Items](#ecosystem-items)) overrides these defaults.
 
 ### Levels
 
-| Level | XP needed | Unlocks | Bonus |
-| --- | --- | --- | --- |
-| 1 | 0 | Rocking Horse, Wood, Fabric | — |
-| 2 | 100 | Teddy Bear, Stuffing, Thread, rugs, boosters | +10 coins |
-| 3 | 1,000 | Train, Wheels, Gears, Paint, awnings, lights | +30 coins |
+| Level | XP needed | Unlocks                                      | Bonus     |
+| ----- | --------- | -------------------------------------------- | --------- |
+| 1     | 0         | Rocking Horse, Wood, Fabric                  | —         |
+| 2     | 100       | Teddy Bear, Stuffing, Thread, rugs, boosters | +10 coins |
+| 3     | 1,000     | Train, Wheels, Gears, Paint, awnings, lights | +30 coins |
 
 Level 3 is the highest level for now.
 
 ### Materials
 
 | Material | Timer | Max held | Unlocks at |
-| --- | --- | --- | --- |
-| Wood | 15s | 20 | Level 1 |
-| Fabric | 30s | 10 | Level 1 |
-| Stuffing | 50s | 10 | Level 2 |
-| Thread | 75s | 10 | Level 2 |
-| Wheels | 75s | 20 | Level 3 |
-| Gears | 100s | 10 | Level 3 |
-| Paint | 150s | 10 | Level 3 |
+| -------- | ----- | -------- | ---------- |
+| Wood     | 15s   | 20       | Level 1    |
+| Fabric   | 30s   | 10       | Level 1    |
+| Stuffing | 50s   | 10       | Level 2    |
+| Thread   | 75s   | 10       | Level 2    |
+| Wheels   | 75s   | 20       | Level 3    |
+| Gears    | 100s  | 10       | Level 3    |
+| Paint    | 150s  | 10       | Level 3    |
 
 ### Toys
 
-| Toy | Recipe | Craft time | Sells for | Shelf cap |
-| --- | --- | --- | --- | --- |
-| Rocking Horse (L1) | 3 Wood, 1 Fabric | 30s | 3 coins, 10 XP | 10 |
-| Brown Teddy Bear (L2) | 2 Stuffing, 1 Thread, 1 Fabric | 60s | 5 coins, 25 XP | 8 |
-| Black Train (L3) | 5 Wood, 4 Wheels, 2 Gears, 1 Paint | 180s | 20 coins, 100 XP | 5 |
+| Toy                   | Recipe                             | Craft time | Sells for        | Shelf cap |
+| --------------------- | ---------------------------------- | ---------- | ---------------- | --------- |
+| Rocking Horse (L1)    | 3 Wood, 1 Fabric                   | 30s        | 3 coins, 10 XP   | 10        |
+| Brown Teddy Bear (L2) | 2 Stuffing, 1 Thread, 1 Fabric     | 60s        | 5 coins, 25 XP   | 8         |
+| Black Train (L3)      | 5 Wood, 4 Wheels, 2 Gears, 1 Paint | 180s       | 20 coins, 100 XP | 5         |
 
 Crafting takes about two-thirds as long as gathering the materials for a toy, so players can gather the next batch while a toy is being made. A toy that's still crafting counts toward the shelf cap.
 
@@ -153,24 +153,24 @@ XP grows at each step: **collect < craft < sell**.
 
 Boosters unlock at Level 2. A player buys one with coins, which adds it to their inventory, then activates it to start its timer. Different boosters can run at the same time, but a booster that's already running can't be activated again.
 
-| Booster | Cost | Effect |
-| --- | --- | --- |
-| Speed-Up | 15 | Material timers started while it's active take half the time, for 5 minutes |
-| Instant Craft | 20 | The next 10 crafts finish instantly, within 60 seconds |
-| Auto-Collector | 25 | Material stations restart and collect on their own for 5 minutes, even while the player is away. The player gets the units the next time they open the app |
+| Booster        | Cost | Effect                                                                                                                                                     |
+| -------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Speed-Up       | 15   | Material timers started while it's active take half the time, for 5 minutes                                                                                |
+| Instant Craft  | 20   | The next 10 crafts finish instantly, within 60 seconds                                                                                                     |
+| Auto-Collector | 25   | Material stations restart and collect on their own for 5 minutes, even while the player is away. The player gets the units the next time they open the app |
 
 ### Decorations
 
 Each display has **six spots**:
 
-| Spot unique name | Holds |
-| --- | --- |
-| `toycoon_awning` | One awning |
-| `toycoon_lights` | One set of lights |
-| `toycoon_rug` | One rug |
+| Spot unique name                                  | Holds                   |
+| ------------------------------------------------- | ----------------------- |
+| `toycoon_awning`                                  | One awning              |
+| `toycoon_lights`                                  | One set of lights       |
+| `toycoon_rug`                                     | One rug                 |
 | `toycoon_slot1`, `toycoon_slot2`, `toycoon_slot3` | One decoration toy each |
 
-- **Rugs** unlock at Level 2. **Awnings** and **lights** unlock at Level 3. **Decoration toys** (White Rocking Horse, Pink Teddy Bear, Blue Train) unlock with their toy.
+- **Rugs** unlock at Level 2. **Awnings** and **lights** unlock at Level 3. **Decoration toys** are toys that can't be crafted: **Spinning Top** (Level 1), **Nutcracker** and **Jack-In-The-Box** (Level 2), **Wind-Up Robot** and **Sailboat** (Level 3). Their `unlockLevel` metadata sets the level, with these levels as the fallback.
 - Decoration toys are separate from crafted toys: decoration toys can't be sold, and crafted toys can't be placed on a display.
 - A player can own several copies of a decoration. Placing the same item on two spots requires owning two copies.
 - Placing a decoration swaps the spot's picture in the world. Toys are scaled to fit an 80px box. An empty spot shows an "empty" picture for its kind of spot.
@@ -182,33 +182,33 @@ Each display has **six spots**:
 
 There are 25 badges, grouped as short-term, medium-term, and long-term goals. They're shown on the Trophy page, and each one matches a Topia `BADGE` ecosystem item by name.
 
-| Term | Badge | How to earn it |
-| --- | --- | --- |
-| Short | Stocked Up | Collect materials from the Materials Box |
-| Short | First Creation | Finish your 1st toy at Toy Assembly |
-| Short | First Sale | Sell a toy at the Cashier |
-| Short | Finishing Touch | Place a decoration on your display |
-| Short | Teddy Time | Reach Level 2 and unlock Teddy Bear |
-| Short | Busy Hands | Craft 10 toys |
-| Medium | All Aboard! | Reach Level 3 and unlock Train |
-| Medium | Workshop Hero | Craft 100 toys |
-| Medium | Full Set | Craft at least one Rocking Horse, Teddy Bear, and Train |
-| Medium | Piggy Bank | Earn 500 coins |
-| Medium | Supply Run | Collect 250 materials |
-| Medium | Light It Up | Hang fairy lights on your display |
-| Medium | Color Coordinated | Place a rug and an awning in the same color |
-| Medium | Assembly Line | Craft 5 toys within 5 minutes |
-| Medium | Regular | Play Toycoon on 3 different days |
-| Medium | Window Shopper | Visit a classmate's display |
-| Long | Toy Tycoon | Craft 500 toys |
-| Long | Big Bank | Earn 5,000 coins |
-| Long | Showstopper Shop | Decorate your display with every decoration you've unlocked, in every color |
-| Long | Bear Hugs | Craft 50 Teddy Bears |
-| Long | Giddy Up | Craft 50 Rocking Horses |
-| Long | Conductor | Craft 50 Trains |
-| Long | Loyal Toymaker | Play Toycoon on 10 different days |
-| Long | Workshop Legend | Play Toycoon on 30 different days |
-| Long | Shop Hop | Visit 5 different classmates' displays |
+| Term   | Badge             | How to earn it                                                              |
+| ------ | ----------------- | --------------------------------------------------------------------------- |
+| Short  | Stocked Up        | Collect materials from the Materials Box                                    |
+| Short  | First Creation    | Finish your 1st toy at Toy Assembly                                         |
+| Short  | First Sale        | Sell a toy at the Cashier                                                   |
+| Short  | Finishing Touch   | Place a decoration on your display                                          |
+| Short  | Teddy Time        | Reach Level 2 and unlock Teddy Bear                                         |
+| Short  | Busy Hands        | Craft 10 toys                                                               |
+| Medium | All Aboard!       | Reach Level 3 and unlock Train                                              |
+| Medium | Workshop Hero     | Craft 100 toys                                                              |
+| Medium | Full Set          | Craft at least one Rocking Horse, Teddy Bear, and Train                     |
+| Medium | Piggy Bank        | Earn 500 coins                                                              |
+| Medium | Supply Run        | Collect 250 materials                                                       |
+| Medium | Light It Up       | Hang fairy lights on your display                                           |
+| Medium | Color Coordinated | Place a rug and an awning in the same color                                 |
+| Medium | Assembly Line     | Craft 5 toys within 5 minutes                                               |
+| Medium | Regular           | Play Toycoon on 3 different days                                            |
+| Medium | Window Shopper    | Visit a classmate's display                                                 |
+| Long   | Toy Tycoon        | Craft 500 toys                                                              |
+| Long   | Big Bank          | Earn 5,000 coins                                                            |
+| Long   | Showstopper Shop  | Decorate your display with every decoration you've unlocked, in every color |
+| Long   | Bear Hugs         | Craft 50 Teddy Bears                                                        |
+| Long   | Giddy Up          | Craft 50 Rocking Horses                                                     |
+| Long   | Conductor         | Craft 50 Trains                                                             |
+| Long   | Loyal Toymaker    | Play Toycoon on 10 different days                                           |
+| Long   | Workshop Legend   | Play Toycoon on 30 different days                                           |
+| Long   | Shop Hop          | Visit 5 different classmates' displays                                      |
 
 Badge rules live in [`shared/constants/badges.ts`](shared/constants/badges.ts).
 
@@ -220,18 +220,18 @@ Badge rules live in [`shared/constants/badges.ts`](shared/constants/badges.ts).
 
 World builders must place these assets by hand. The app finds them by unique name; a name with a suffix added (e.g. `toycoon_materials_2`, as dropping a scene can produce) counts too. The Start Here sign and stations can be placed more than once.
 
-| Unique name | Where | Description |
-| --- | --- | --- |
-| `toycoon_start` | Main Scene | Start Here sign. Opens the Start Here screen; return teleports land at the nearest one |
-| `toycoon_materials` | Main Scene | Materials Box station (opens `/materials`) |
-| `toycoon_assembly` | Main Scene | Toy Assembly station (opens `/workshop`) |
-| `toycoon_cashier` | Main Scene | Cashier station (opens `/sell`) |
-| `toycoon_decorations` (or the older `toycoon_shop`) | Main Scene | Decorations shop (opens `/decorations`) |
-| `toycoon_boosters` | Main Scene | Boosters station (opens `/boosters`). Name to be confirmed with Lina |
-| `toycoon_booth` | Each display scene | The display's key asset. Exactly one per display scene (drop the display scene once per display; don't copy its assets). Its data object stores who owns the display |
-| `toycoon_sign` | Each display scene | Text sign: "Claim Me!" while open, "<Name>'s Display" once claimed |
-| `toycoon_awning`, `toycoon_lights`, `toycoon_rug` | Each display scene | Web image assets for the awning, lights, and rug spots |
-| `toycoon_slot1`, `toycoon_slot2`, `toycoon_slot3` | Each display scene | Web image assets for the three toy spots |
+| Unique name                                         | Where              | Description                                                                                                                                                          |
+| --------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toycoon_start`                                     | Main Scene         | Start Here sign. Opens the Start Here screen; return teleports land at the nearest one                                                                               |
+| `toycoon_materials`                                 | Main Scene         | Materials Box station (opens `/materials`)                                                                                                                           |
+| `toycoon_assembly`                                  | Main Scene         | Toy Assembly station (opens `/workshop`)                                                                                                                             |
+| `toycoon_cashier`                                   | Main Scene         | Cashier station (opens `/sell`)                                                                                                                                      |
+| `toycoon_decorations` (or the older `toycoon_shop`) | Main Scene         | Decorations shop (opens `/decorations`)                                                                                                                              |
+| `toycoon_boosters`                                  | Main Scene         | Boosters station (opens `/boosters`). Name to be confirmed with Lina                                                                                                 |
+| `toycoon_booth`                                     | Each display scene | The display's key asset. Exactly one per display scene (drop the display scene once per display; don't copy its assets). Its data object stores who owns the display |
+| `toycoon_sign`                                      | Each display scene | Text sign: "Claim Me!" while open, "<Name>'s Display" once claimed                                                                                                   |
+| `toycoon_awning`, `toycoon_lights`, `toycoon_rug`   | Each display scene | Web image assets for the awning, lights, and rug spots                                                                                                               |
+| `toycoon_slot1`, `toycoon_slot2`, `toycoon_slot3`   | Each display scene | Web image assets for the three toy spots                                                                                                                             |
 
 > **Note:** The spot assets must be **web image** assets. Placing a decoration swaps their picture, and Topia only accepts public `https` image links for this, so decoration pictures can't be served from `localhost`.
 
@@ -252,25 +252,25 @@ A decoration's `layerUrl` metadata overrides this. Decoration toys use their ite
 
 Materials, toys, decorations, boosters, badges, and currencies are Topia **ecosystem inventory items**. The app sorts them by their metadata `type`:
 
-| `type` | Examples | Notes |
-| --- | --- | --- |
-| `material` | Wood, Fabric, Stuffing, Thread, Wheels, Gears, Paint | Names are matched loosely: "Wheel", "wheels", and "Wheels" all work |
-| `toy` | Rocking Horse, Brown Teddy Bear, Black Train | Matched to a recipe by name. Only the crafted color can be crafted and sold |
-| `decoration` | Rug Pink, Awning Blue, Lights Multicolor, Pink Teddy Bear | The spot comes from `slot` metadata, or from the name |
-| `booster` | Speed-Up, Instant Craft, Auto-Collector | Matched by name. Price and level come from code, not metadata |
-| `BADGE` (Topia item type) | Stocked Up, First Sale, … | Matched to a badge by name |
-| Currency | Coins (the ecosystem item is named **Toy Tokens**), **Experience Points** | Matched by name |
+| `type`                    | Examples                                                                  | Notes                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `material`                | Wood, Fabric, Stuffing, Thread, Wheels, Gears, Paint                      | Names are matched loosely: "Wheel", "wheels", and "Wheels" all work                                                        |
+| `toy`                     | Rocking Horse, Brown Teddy Bear, Black Train; Spinning Top, Sailboat      | Matched to a recipe by name. Only the crafted color can be crafted and sold. Toys that match no recipe are decoration toys |
+| `decoration`              | Rug Pink, Awning Blue, Lights Multicolor                                  | The spot comes from `slot` metadata, or from the name                                                                      |
+| `booster`                 | Speed-Up, Instant Craft, Auto-Collector                                   | Matched by name. Price and level come from code, not metadata                                                              |
+| `BADGE` (Topia item type) | Stocked Up, First Sale, …                                                 | Matched to a badge by name                                                                                                 |
+| Currency                  | Coins (the ecosystem item is named **Toy Tokens**), **Experience Points** | Matched by name                                                                                                            |
 
 Optional metadata fields that override the code defaults:
 
-| Field | Applies to | Meaning |
-| --- | --- | --- |
-| `cost` | Decorations | Price in coins |
-| `rewardTokens`, `rewardXP` | Toys, materials | Coins or XP paid |
-| `unlockLevel` | Any | Level needed |
-| `spawnIntervalSeconds` | Materials | Timer length |
-| `slot` | Decorations | `rug`, `awning`, `lights`, `toy`, or a spot's unique name |
-| `layerUrl` | Decorations | Picture to show on the display |
+| Field                      | Applies to      | Meaning                                                   |
+| -------------------------- | --------------- | --------------------------------------------------------- |
+| `cost`                     | Decorations     | Price in coins                                            |
+| `rewardTokens`, `rewardXP` | Toys, materials | Coins or XP paid                                          |
+| `unlockLevel`              | Any             | Level needed                                              |
+| `spawnIntervalSeconds`     | Materials       | Timer length                                              |
+| `slot`                     | Decorations     | `rug`, `awning`, `lights`, `toy`, or a spot's unique name |
+| `layerUrl`                 | Decorations     | Picture to show on the display                            |
 
 > **Note:** Decoration unlock levels are matched by the **start** of the item's name (for example, "Rug Pink" unlocks at Level 2). An item named "Pink Rug" would fall back to Level 1 unless it sets `unlockLevel`.
 
@@ -391,65 +391,65 @@ All routes take the Topia interactive credentials as query parameters.
 
 ### Game state
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `GET` | `/game-state` | The player's data, inventory, ecosystem items, display info, admin status, timer speed, and server time |
-| `GET` | `/leaderboard` | The world's top 25 players plus the viewer's own rank |
-| `GET` | `/system/health` | App version and server status |
+| Method | Route            | Description                                                                                             |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/game-state`    | The player's data, inventory, ecosystem items, display info, admin status, timer speed, and server time |
+| `GET`  | `/leaderboard`   | The world's top 25 players plus the viewer's own rank                                                   |
+| `GET`  | `/system/health` | App version and server status                                                                           |
 
 ### Displays
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `POST` | `/claim-booth` | Claim the clicked display, or the next open one |
-| `POST` | `/abandon-booth` | Give up the player's display |
-| `POST` | `/start-game` | The Start button in worlds with `allowPlayWithoutBooth: true`: marks the world as started so the stations open |
+| Method | Route            | Description                                                                                                    |
+| ------ | ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/claim-booth`   | Claim the clicked display, or the next open one                                                                |
+| `POST` | `/abandon-booth` | Give up the player's display                                                                                   |
+| `POST` | `/start-game`    | The Start button in worlds with `allowPlayWithoutBooth: true`: marks the world as started so the stations open |
 
 ### Gameplay
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `POST` | `/start-material` | Start a material's timer |
-| `POST` | `/collect-material` | Collect one finished material |
-| `POST` | `/collect-all-materials` | Collect every finished material |
-| `POST` | `/craft-toy` | Spend materials and start crafting a toy |
-| `POST` | `/collect-toy` | Collect a finished toy |
-| `POST` | `/sell-toy` | Sell toys for coins and XP |
+| Method | Route                    | Description                              |
+| ------ | ------------------------ | ---------------------------------------- |
+| `POST` | `/start-material`        | Start a material's timer                 |
+| `POST` | `/collect-material`      | Collect one finished material            |
+| `POST` | `/collect-all-materials` | Collect every finished material          |
+| `POST` | `/craft-toy`             | Spend materials and start crafting a toy |
+| `POST` | `/collect-toy`           | Collect a finished toy                   |
+| `POST` | `/sell-toy`              | Sell toys for coins and XP               |
 
 ### Shop and decor
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `POST` | `/purchase-decoration` | Buy a decoration or decoration toy |
-| `POST` | `/place-decoration` | Put a decoration on a spot in the player's display |
-| `POST` | `/remove-decoration` | Clear a spot |
-| `POST` | `/purchase-booster` | Buy a booster |
-| `POST` | `/activate-booster` | Start a booster's timer |
+| Method | Route                  | Description                                        |
+| ------ | ---------------------- | -------------------------------------------------- |
+| `POST` | `/purchase-decoration` | Buy a decoration or decoration toy                 |
+| `POST` | `/place-decoration`    | Put a decoration on a spot in the player's display |
+| `POST` | `/remove-decoration`   | Clear a spot                                       |
+| `POST` | `/purchase-booster`    | Buy a booster                                      |
+| `POST` | `/activate-booster`    | Start a booster's timer                            |
 
 ### Teleports
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `POST` | `/teleport/my-booth` | Teleport to the player's display |
-| `POST` | `/teleport/main-scene` | Teleport to the Start Here sign |
-| `POST` | `/teleport/:station` | Teleport to `materials`, `assembly`, `cashier`, `shop`, or `boosters` and open its page |
+| Method | Route                  | Description                                                                                           |
+| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `POST` | `/teleport/my-booth`   | Teleport to the player's display. `{ justClaimed: true }` makes its drawer point to the Materials Box |
+| `POST` | `/teleport/main-scene` | Teleport to the Start Here sign                                                                       |
+| `POST` | `/teleport/:station`   | Teleport to `materials`, `assembly`, `cashier`, `shop`, or `boosters` and open its page               |
 
 ### Analytics
 
-| Method | Route | Description |
-| --- | --- | --- |
+| Method | Route          | Description                          |
+| ------ | -------------- | ------------------------------------ |
 | `POST` | `/track-event` | Record a client-side analytics event |
 
 ### Admin (world admins only)
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `POST` | `/admin/clear-booth` | Release one display |
-| `POST` | `/admin/clear-inactive-booths` | Release every display inactive for 14+ days |
-| `POST` | `/admin/refresh-booths` | Rebuild the display index from the world's scenes right away |
-| `POST` | `/admin/reset-world` | Release every display in the world (players keep their progress) |
-| `POST` | `/admin/reset-leaderboard` | Clear the leaderboard |
-| `POST` | `/admin/timer-speed` | Set the world's timer multiplier |
+| Method | Route                          | Description                                                      |
+| ------ | ------------------------------ | ---------------------------------------------------------------- |
+| `POST` | `/admin/clear-booth`           | Release one display                                              |
+| `POST` | `/admin/clear-inactive-booths` | Release every display inactive for 14+ days                      |
+| `POST` | `/admin/refresh-booths`        | Rebuild the display index from the world's scenes right away     |
+| `POST` | `/admin/reset-world`           | Release every display in the world (players keep their progress) |
+| `POST` | `/admin/reset-leaderboard`     | Clear the leaderboard                                            |
+| `POST` | `/admin/timer-speed`           | Set the world's timer multiplier                                 |
 
 ---
 
@@ -457,18 +457,18 @@ All routes take the Topia interactive credentials as query parameters.
 
 Events are sent to Topia analytics with each action.
 
-| Area | Events |
-| --- | --- |
-| Opens and returns | `appOpens`, `firstDayPlays`, `returnDayPlays`, `nextDayReturns`, `weekReturns-1`, `weekReturns-2`, `weekReturns-3` |
-| Page views | `pageViews-startHere`, `displayViews-open`, `trophyTabViews-leaderboard` |
-| Displays | `boothsClaimed`, `boothClaimsTurnedAway`, `boothsAbandoned`, `boothsCleared` |
-| Materials | `materialStarts`, `materialCollects`, `collectAllUses` |
-| Crafting and selling | `craftStarts-<toy>`, `toysCrafted-<toy>`, `toysSold-<toy>`, `toycoon_toy_crafted`, `toycoon_bear_crafted`, `toycoon_toy_sold` |
-| Progress | `levelUps-<level>`, `toycoon_level_up`, `badgeEarns`, `badgeEarns-<badge>`, `toycoon_badge_unlocked` |
-| Decor | `decorPurchases-<spot type>`, `decorPlacements-<spot type>`, `decorRemovals`, `toycoon_decor_purchased`, `toycoon_decor_placed` |
-| Boosters | `toycoon_booster_purchased`, `toycoon_booster_activated` |
-| Teleports | `teleport-myBooth`, `teleport-mainScene`, `teleport-<station>` |
-| Admin | `timerSpeedChanges-<preset>`, `leaderboardResets` |
+| Area                 | Events                                                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Opens and returns    | `appOpens`, `firstDayPlays`, `returnDayPlays`, `nextDayReturns`, `weekReturns-<consecutiveWeekNumber i.e. 1, 2, 3, etc>`                                                            |
+| Page views           | `pageViews-<pageName>` (`startHere`, `materials`, `workshop`, `cashier`, `decorations`, `trophy`, `boosters`), `displayViews-own`, `displayViews-other`, `trophyTabViews-<tabName>` |
+| Starts and displays  | `starts-boothsAvailable`, `starts-boothsUnavailable`, `boothsClaimed-boothRequired`, `boothsClaimed-boothOptional`, `boothClaimsTurnedAway`, `boothsAbandoned`, `boothsCleared`     |
+| Materials            | `materialStarts`, `materialCollects`, `collectAllUses`                                                                                                                              |
+| Crafting and selling | `toyCraftStarts-<toy>`, `toysCrafted-<toy>`, `toysSold-<toy>`                                                                                                                       |
+| Progress             | `levelUps-<level>`, `badgeEarns`, `badgeEarns-<badge>`                                                                                                                              |
+| Decor                | `decorPurchases-<spot type>`, `decorPlacements-<spot type>`, `decorRemovals`                                                                                                        |
+| Boosters             | `boostersPurchased`, `boostersPurchased-<booster>`, `boostersActivated`, `boostersActivated-<booster>`                                                                              |
+| Teleports            | `teleport-myBooth`, `teleport-mainScene`, `teleport-<station>`                                                                                                                      |
+| Admin                | `timerSpeedChanges-<preset>`, `leaderboardResets`                                                                                                                                   |
 
 ---
 
@@ -476,15 +476,15 @@ Events are sent to Topia analytics with each action.
 
 Create a `.env` file in the root directory. See `.env-example` for a template.
 
-| Variable | Description | Required |
-| --- | --- | --- |
-| `INTERACTIVE_KEY` | Topia interactive app key | Yes |
-| `INTERACTIVE_SECRET` | Topia interactive app secret | Yes |
-| `INSTANCE_DOMAIN` | Topia API domain (`api.topia.io` for production, `api-stage.topia.io` for staging) | Yes |
-| `INSTANCE_PROTOCOL` | `https` for production/staging, `http` only for local. Defaults to `https` | No |
-| `NODE_ENV` | Node environment | No |
-| `PORT` | Server port (defaults to `3000`) | No |
-| `EMPTY_SPOT_IMAGE_URL` | Overrides the picture shown on an empty decoration spot | No |
+| Variable               | Description                                                                        | Required |
+| ---------------------- | ---------------------------------------------------------------------------------- | -------- |
+| `INTERACTIVE_KEY`      | Topia interactive app key                                                          | Yes      |
+| `INTERACTIVE_SECRET`   | Topia interactive app secret                                                       | Yes      |
+| `INSTANCE_DOMAIN`      | Topia API domain (`api.topia.io` for production, `api-stage.topia.io` for staging) | Yes      |
+| `INSTANCE_PROTOCOL`    | `https` for production/staging, `http` only for local. Defaults to `https`         | No       |
+| `NODE_ENV`             | Node environment                                                                   | No       |
+| `PORT`                 | Server port (defaults to `3000`)                                                   | No       |
+| `EMPTY_SPOT_IMAGE_URL` | Overrides the picture shown on an empty decoration spot                            | No       |
 
 ### Where to find `INTERACTIVE_KEY` and `INTERACTIVE_SECRET`
 
@@ -535,11 +535,11 @@ To test faster in a world, set the timer speed to **Half time** from the admin s
 
 Deploys run through GitHub Actions in [`.github/workflows`](.github/workflows):
 
-| Workflow | Runs when | Does |
-| --- | --- | --- |
-| `aws_dev_release_gitops.yml` | A push to `dev` | Builds and deploys to the dev environment |
-| `aws_auto_release.yml` | A pull request into `main` is merged | Creates a release |
-| `aws_prod_release.yml` | A release is published | Builds and deploys to production |
+| Workflow                     | Runs when                            | Does                                      |
+| ---------------------------- | ------------------------------------ | ----------------------------------------- |
+| `aws_dev_release_gitops.yml` | A push to `dev`                      | Builds and deploys to the dev environment |
+| `aws_auto_release.yml`       | A pull request into `main` is merged | Creates a release                         |
+| `aws_prod_release.yml`       | A release is published               | Builds and deploys to production          |
 
 ---
 

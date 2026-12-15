@@ -12,20 +12,12 @@ const PAGE_VIEWS: { [page: string]: string } = {
   boosters: "pageViews-boosters",
 };
 
-// Return windows after a player's first day, matching the Monster Mash goals (1-week return = opens again 7–13 days
-// after the first open, and so on)
-const WEEK_RETURNS = [
-  { name: "weekReturns-1", from: 7, to: 13 },
-  { name: "weekReturns-2", from: 14, to: 20 },
-  { name: "weekReturns-3", from: 21, to: 27 },
-];
-
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 
 /**
- * The analytics for opening the app: the open itself, what was opened (a station page, the trophy, or a display — your
- * own, someone else's, or an open one; the Start Here screen otherwise), and on a player's first open of a day, whether
- * it's their first day, a return, and which return window it falls in. Days are UTC dates ("YYYY-MM-DD").
+ * The analytics for opening the app: the open itself, what was opened (a station page, the trophy, or a claimed
+ * display — your own or someone else's; the Start Here screen when not at a display), and on a player's first open of
+ * a day, whether it's their first day, a return, and which return week it falls in. Days are UTC dates ("YYYY-MM-DD").
  */
 export const getOpenAnalytics = ({
   daysPlayed = {},
@@ -44,8 +36,8 @@ export const getOpenAnalytics = ({
 
   if (page === "home") {
     if (!targetBooth) events.push({ name: "pageViews-startHere" });
-    else if (!targetBooth.isClaimed) events.push({ name: "displayViews-open" });
-    else events.push({ name: targetBooth.isOwnedByVisitor ? "displayViews-own" : "displayViews-other" });
+    else if (targetBooth.isClaimed)
+      events.push({ name: targetBooth.isOwnedByVisitor ? "displayViews-own" : "displayViews-other" });
   } else if (PAGE_VIEWS[page]) {
     events.push({ name: PAGE_VIEWS[page] });
     // The trophy opens on its Leaderboard tab
@@ -59,9 +51,10 @@ export const getOpenAnalytics = ({
     } else {
       events.push({ name: "returnDayPlays" });
       if (daysBetween(days.at(-1)!, today) === 1) events.push({ name: "nextDayReturns" });
-      const sinceFirst = daysBetween(days[0], today);
-      const window = WEEK_RETURNS.find(({ from, to }) => sinceFirst >= from && sinceFirst <= to);
-      if (window) events.push({ name: window.name });
+      // Return week since the first day, matching the Monster Mash goals: week 1 = 7–13 days after the first open,
+      // week 2 = 14–20, and so on with no upper limit
+      const week = Math.floor(daysBetween(days[0], today) / 7);
+      if (week >= 1) events.push({ name: `weekReturns-${week}` });
     }
   }
 

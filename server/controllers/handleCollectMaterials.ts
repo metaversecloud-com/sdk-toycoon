@@ -4,6 +4,7 @@ import {
   awardEarnedBadges,
   collectFromBin,
   errorHandler,
+  fireCraftReadyToast,
   getCredentials,
   getMaterialBin,
   toAnalytics,
@@ -17,10 +18,8 @@ import {
 export const handleCollectMaterial = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { boothKeyAssetId, generationStartedAt, material, state, visitor, visitorData, visitorInventory } = await getMaterialBin(
-      credentials,
-      req.body?.materialId,
-    );
+    const { boothKeyAssetId, generationStartedAt, material, state, visitor, visitorData, visitorInventory } =
+      await getMaterialBin(credentials, req.body?.materialId);
 
     if (state === "idle") throw `Start ${material.displayName} first.`;
     if (state === "generating") throw `${material.displayName} isn't ready yet.`;
@@ -31,8 +30,7 @@ export const handleCollectMaterial = async (req: Request, res: Response) => {
     const result = await collectFromBin({
       alongsideGrant:
         material.xpReward > 0
-          ? () =>
-              awardBonusXp({ amount: material.xpReward, boothKeyAssetId, credentials, visitor, visitorData })
+          ? () => awardBonusXp({ amount: material.xpReward, boothKeyAssetId, credentials, visitor, visitorData })
           : undefined,
       alsoWrite: { materialsCollected },
       analytics: toAnalytics(credentials, [{ name: "materialCollects", incrementBy: 1 }]),
@@ -54,8 +52,26 @@ export const handleCollectMaterial = async (req: Request, res: Response) => {
       visitorData: { ...visitorData, materialsCollected },
     });
 
-    return res.json({ success: true, materialName: material.name, item: result.item, xpResult: result.alongside ?? null });
+    fireCraftReadyToast({
+      materialsAfter: { ...visitorInventory.materials, [material.id]: result.item },
+      materialsBefore: visitorInventory.materials,
+      visitor,
+      visitorData,
+    });
+
+    return res.json({
+      success: true,
+      materialName: material.name,
+      item: result.item,
+      xpResult: result.alongside ?? null,
+    });
   } catch (error) {
-    return errorHandler({ error, functionName: "handleCollectMaterial", message: "Error collecting material", req, res });
+    return errorHandler({
+      error,
+      functionName: "handleCollectMaterial",
+      message: "Error collecting material",
+      req,
+      res,
+    });
   }
 };

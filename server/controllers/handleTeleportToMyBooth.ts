@@ -13,6 +13,7 @@ import {
 
 /**
  * Sends the visitor to the display they own in this world and opens its drawer (their decorating view).
+ * { justClaimed: true } (sent right after a claim) makes that drawer show the next step: go to the Materials Box.
  * 404 if they don't have one here.
  */
 export const handleTeleportToMyBooth = async (req: Request, res: Response) => {
@@ -39,6 +40,8 @@ export const handleTeleportToMyBooth = async (req: Request, res: Response) => {
       baseUrl: getBaseUrl(req.hostname),
       credentials,
       droppedAsset: boothAsset,
+      // Right after a claim, the display's drawer points the player to their first stop (the Materials Box)
+      extraQuery: req.body?.justClaimed ? { justClaimed: "true" } : {},
       sceneDropId: ownedBoothSceneDropId,
       title: "My Display",
       visitor,

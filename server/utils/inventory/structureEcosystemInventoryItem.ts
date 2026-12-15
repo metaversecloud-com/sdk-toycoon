@@ -58,8 +58,8 @@ export const structureEcosystemInventoryItem = (item: InventoryItemInterface): I
   } = parseMetadata(metadata);
 
   const normalizedType = typeof type === "string" ? type.toLowerCase() : undefined;
-  // The new decoration colors (Pink Teddy Bear, Blue Train, White Rocking Horse) are known by name, whatever their
-  // metadata says (some arrive with it cut short): always a toy (sold at Decorations, never crafted), unlocked with it
+  // The retired decoration colors (Pink Teddy Bear, Blue Train, White Rocking Horse; now inactive) are known by name,
+  // whatever their metadata says: always a toy that's never crafted, unlocked with its recipe
   const decorToyRecipe = getDecorToyRecipe({ name: name || "", displayName });
   const itemType = decorToyRecipe
     ? "toy"

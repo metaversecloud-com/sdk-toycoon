@@ -101,10 +101,7 @@ export const handleSellToy = async (req: Request, res: Response) => {
     const totalToysSold = (visitorData.totalToysSold || 0) + quantity;
     // Lifetime totals (for badges), the sale analytics and any level-up analytics go in one write
     const analytics = [
-      ...toAnalytics(credentials, [
-        { name: "toycoon_toy_sold" },
-        { name: `toysSold-${recipe.id}`, incrementBy: quantity },
-      ]),
+      ...toAnalytics(credentials, [{ name: `toysSold-${recipe.id}`, incrementBy: quantity }]),
       ...(levelsGained.length ? getLevelUpAnalytics(credentials, levelsGained) : []),
     ];
     await visitor

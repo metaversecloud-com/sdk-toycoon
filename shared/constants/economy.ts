@@ -65,6 +65,11 @@ export const getMaterialSpawnSeconds = (name: string) => getMaterialConfig(name)
 // XP for collecting one unit of a material that takes this many seconds
 export const getCollectXpForSeconds = (spawnSeconds: number) => getTimeBasedXp(spawnSeconds, XP_PER_SECOND.material);
 
+// Materials every new player starts with, granted once on their first-ever visit (material name -> quantity)
+export const STARTER_MATERIALS: { [materialName: string]: number } = {
+  Wood: 1,
+  Fabric: 1,
+};
 
 /* ---------------------------------------------------------------------------------------------------------
  * SECTION 3: BOOSTERS

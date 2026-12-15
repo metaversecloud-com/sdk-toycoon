@@ -15,6 +15,7 @@ import {
   initializeVisitorData,
   modifyVisitorInventoryItem,
   requireBoothOrStart,
+  toAnalytics,
 } from "@utils/index.js";
 
 /**
@@ -25,7 +26,7 @@ import {
 export const handleActivateBooster = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { profileId } = credentials;
 
     // ----- 1. Check the request -----
     const booster = BOOSTERS[req.body?.boosterId as BoosterIdType];
@@ -70,9 +71,7 @@ export const handleActivateBooster = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: `activate_${booster.id}`,
       alsoWrite: { [activePath]: state },
-      analytics: [
-        { analyticName: "toycoon_booster_activated", profileId, urlSlug, uniqueKey: `${profileId}_${booster.id}` },
-      ],
+      analytics: toAnalytics(credentials, [{ name: "boostersActivated" }, { name: `boostersActivated-${booster.id}` }]),
       profileId,
       visitor,
       visitorData,

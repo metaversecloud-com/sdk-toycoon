@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 
 // components
 import { AbandonBoothButton, DisplayDecor, TeleportButton } from "@/components";
@@ -27,8 +28,12 @@ export const BoothView = ({ booth }: { booth: TargetBoothType }) => {
   const resultRef = useRef<HTMLHeadingElement>(null);
   const allTakenRef = useRef<HTMLParagraphElement>(null);
 
+  const [searchParams] = useSearchParams();
+
   const { claimDate, isClaimed, isOwnedByVisitor, level, ownerDisplayName, ownerStats, sceneDropId } = booth;
   const hasStarted = (visitorInventory?.xp ?? 0) > 0;
+  // Claimed here, or claimed elsewhere (e.g. at Start Here) and teleported here with the drawer switched to this display
+  const justClaimed = claimResult === "claimed" || searchParams.get("justClaimed") === "true";
 
   // The claim button disappears once used, so move focus to the result instead of stranding keyboard users
   useEffect(() => {
@@ -39,7 +44,7 @@ export const BoothView = ({ booth }: { booth: TargetBoothType }) => {
   const renderNextStep = () => (
     <div className="tc-panel" role="status">
       <h3 ref={resultRef} tabIndex={-1} className="tc-panel__title">
-        {claimResult === "claimed" ? "🎉 This display is yours!" : "What's next?"}
+        {justClaimed ? "🎉 This display is yours!" : "What's next?"}
       </h3>
       <p className="p2">
         Head back to the workshop. Your first stop is the {WORLD_OBJECTS.materials}: collect Wood and Fabric, craft a{" "}
@@ -105,7 +110,7 @@ export const BoothView = ({ booth }: { booth: TargetBoothType }) => {
       </div>
 
       <div className="tc-welcome">
-        {isOwnedByVisitor && (claimResult === "claimed" || !hasStarted) && renderNextStep()}
+        {isOwnedByVisitor && (justClaimed || !hasStarted) && renderNextStep()}
 
         {isOwnedByVisitor && <DisplayDecor />}
 

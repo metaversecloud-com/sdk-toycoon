@@ -13,15 +13,15 @@ import { CURRENCY_ITEM_NAME } from "../constants.js";
 
 /**
  * Buys one decoration ({ decorationId }) at the Decorations shop for its cost in Toy Tokens: rugs, awnings, lights, and
- * every toy color that isn't crafted (White and Pink Teddy Bears, Silver and Blue Trains, White Rocking Horse). Players
- * can own several copies, e.g. to show two White Teddy Bears.
+ * every toy that isn't crafted (Spinning Top, Nutcracker, Jack-In-The-Box, Wind-Up Robot, Sailboat). Players can own
+ * several copies, e.g. to show two Nutcrackers.
  * Toys bought here are display pieces: they're counted on the player's data object (decorToys), not added to the
  * Topia inventory, so they never show up at the Cashier. Crafted toys are the ones that are sold.
  */
 export const handlePurchaseDecoration = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { profileId } = credentials;
     const { decorationId } = req.body || {};
     if (!decorationId) throw "Valid decorationId is required";
 
@@ -45,10 +45,7 @@ export const handlePurchaseDecoration = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: "buy",
       alsoWrite: isDecorToy ? { [decorToyPath]: decorToysBefore + 1 } : {},
-      analytics: [
-        ...toAnalytics(credentials, [{ name: `decorPurchases-${getDecorSlotType(item)}` }]),
-        { analyticName: "toycoon_decor_purchased", profileId, urlSlug, uniqueKey: `${profileId}_${decorationId}` },
-      ],
+      analytics: toAnalytics(credentials, [{ name: `decorPurchases-${getDecorSlotType(item)}` }]),
       profileId,
       visitor,
       visitorData,

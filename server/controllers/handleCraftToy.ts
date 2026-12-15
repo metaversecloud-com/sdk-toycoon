@@ -96,7 +96,7 @@ export const handleCraftToy = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: `craft_${recipe.id}`,
       alsoWrite: { [timerPath]: craftStartedAt, ...instantCraftUpdate },
-      analytics: toAnalytics(credentials, [{ name: `craftStarts-${recipe.id}` }]),
+      analytics: toAnalytics(credentials, [{ name: `toyCraftStarts-${recipe.id}` }]),
       profileId,
       visitor,
       visitorData,

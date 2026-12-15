@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { BOOSTERS, getActiveBooster, getBackdatedStart } from "@shared/constants/index.js";
-import { errorHandler, getCredentials, getMaterialBin } from "@utils/index.js";
+import { errorHandler, getCredentials, getMaterialBin, toAnalytics } from "@utils/index.js";
 
 /**
  * Step 1 of 2: starts an idle material bin. The server records when it started; after the station's time in this
@@ -25,7 +25,10 @@ export const handleStartMaterial = async (req: Request, res: Response) => {
     const generationStartedAt = getBackdatedStart(now, timerSeconds, multiplier); // uses the world's scaled time
 
     // Dot-path so other materials' bins are untouched
-    await visitor.updateDataObject({ [`materialGenerationStartedAt.${material.name}`]: generationStartedAt }, {});
+    await visitor.updateDataObject(
+      { [`materialGenerationStartedAt.${material.name}`]: generationStartedAt },
+      { analytics: toAnalytics(credentials, [{ name: "materialStarts" }]) },
+    );
 
     return res.json({ success: true, materialName: material.name, generationStartedAt, boosted: !!speedUp });
   } catch (error) {

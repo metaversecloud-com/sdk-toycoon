@@ -8,11 +8,13 @@ import { standardizeError } from "./standardizeError.js";
 /**
  * Teleports the visitor next to a dropped asset, then opens that asset's drawer so the app reflects where they landed.
  * path is the app page to open in the drawer (e.g. "/materials"); defaults to the home page. null = just teleport.
+ * extraQuery adds page hints to the drawer's link (e.g. { justClaimed: "true" }).
  */
 export const teleportVisitorToAsset = async ({
   baseUrl,
   credentials,
   droppedAsset,
+  extraQuery = {},
   path = "/",
   sceneDropId,
   title,
@@ -21,6 +23,7 @@ export const teleportVisitorToAsset = async ({
   baseUrl: string;
   credentials: Credentials;
   droppedAsset: DroppedAssetInterface;
+  extraQuery?: { [key: string]: string };
   path?: string | null;
   sceneDropId?: string;
   title: string;
@@ -45,11 +48,17 @@ export const teleportVisitorToAsset = async ({
       urlSlug,
       username,
       visitorId,
+      ...extraQuery,
     });
 
     // The teleport already succeeded; a drawer that fails to open shouldn't fail the request
     await visitor
-      .openIframe({ droppedAssetId: droppedAsset.id!, link: `${baseUrl}${path}?${query}`, shouldOpenInDrawer: true, title })
+      .openIframe({
+        droppedAssetId: droppedAsset.id!,
+        link: `${baseUrl}${path}?${query}`,
+        shouldOpenInDrawer: true,
+        title,
+      })
       .catch((error: any) =>
         errorHandler({
           error,

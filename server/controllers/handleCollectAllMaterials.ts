@@ -6,6 +6,7 @@ import {
   awardEarnedBadges,
   collectFromBin,
   errorHandler,
+  fireCraftReadyToast,
   getBoothIndex,
   getCredentials,
   getInventoryItems,
@@ -108,6 +109,13 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
       level: xpResult?.level ?? visitorInventory.level,
       visitor,
       visitorData: { ...visitorData, materialsCollected },
+    });
+
+    fireCraftReadyToast({
+      materialsAfter: { ...visitorInventory.materials, ...collected },
+      materialsBefore: visitorInventory.materials,
+      visitor,
+      visitorData,
     });
 
     return res.json({ success: true, collected, xpResult });

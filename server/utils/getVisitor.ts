@@ -19,22 +19,26 @@ export const getVisitorInstance = async (credentials: Credentials, shouldGetVisi
 
 /**
  * Guarantees the visitor's data object has every default field before anything updates it (see getVisitor).
+ * isFirstVisit is true only for the request that created the record (the player's first-ever visit).
  */
 export const ensureVisitorData = async (visitor: VisitorInterface, credentials: Credentials) => {
   const dataObject = ((await visitor.fetchDataObject()) || {}) as Partial<VisitorDataObjectType>;
   const lockId = `visitor_data_init_${credentials.profileId}_${Math.floor(Date.now() / 60000) * 60000}`;
 
   const missingDefaults = Object.fromEntries(
-    Object.entries(DEFAULT_VISITOR_DATA).filter(([key]) => dataObject[key as keyof VisitorDataObjectType] === undefined),
+    Object.entries(DEFAULT_VISITOR_DATA).filter(
+      ([key]) => dataObject[key as keyof VisitorDataObjectType] === undefined,
+    ),
   );
 
-  if (Object.keys(dataObject).length === 0) {
+  const isFirstVisit = Object.keys(dataObject).length === 0;
+  if (isFirstVisit) {
     await visitor.setDataObject(DEFAULT_VISITOR_DATA, { lock: { lockId, releaseLock: true } });
   } else if (Object.keys(missingDefaults).length > 0) {
     await visitor.updateDataObject(missingDefaults, { lock: { lockId, releaseLock: true } });
   }
 
-  return { ...DEFAULT_VISITOR_DATA, ...dataObject } as VisitorDataObjectType;
+  return { visitorData: { ...DEFAULT_VISITOR_DATA, ...dataObject } as VisitorDataObjectType, isFirstVisit };
 };
 
 /**
@@ -47,7 +51,7 @@ export const ensureVisitorData = async (visitor: VisitorInterface, credentials: 
 export const getVisitor = async (credentials: Credentials, shouldGetVisitorDetails = false) => {
   try {
     const visitor = await getVisitorInstance(credentials, shouldGetVisitorDetails);
-    const visitorData = await ensureVisitorData(visitor, credentials);
+    const { visitorData } = await ensureVisitorData(visitor, credentials);
     return { visitor, visitorData };
   } catch (error) {
     throw standardizeError(error);

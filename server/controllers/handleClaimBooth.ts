@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import {
+  allowsPlayWithoutBooth,
   claimBooth,
   errorHandler,
   flagBoothsFull,
@@ -7,6 +8,7 @@ import {
   getBoothIndex,
   getCredentials,
   getOwnedBoothSceneDropId,
+  grantClaimGiftRug,
   initializeVisitorData,
   resetBoothSpots,
   setBoothSign,
@@ -65,6 +67,7 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
         sceneDropId,
         level: visitorInventory.level,
         badges: visitorData.badges,
+        boothRequired: !allowsPlayWithoutBooth(worldData),
       });
 
       if (claim.status === "claimed") {
@@ -99,6 +102,8 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
           .catch((error: any) =>
             errorHandler({ error, functionName: "handleClaimBooth", message: "Error updating the booth's sign" }),
           ),
+        // A free Blue Rug (with a toast) if they don't own one yet. Best-effort, never throws.
+        grantClaimGiftRug({ credentials, visitor, visitorInventory }),
       ]);
 
       const response: ClaimBoothResponseType = { result: "claimed", ownedBoothSceneDropId: claimedBoothSceneDropId };

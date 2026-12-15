@@ -46,9 +46,12 @@ export const getClaimedSignText = (displayName: string) => `${displayName || "My
 // The level a decoration unlocks at when its metadata doesn't set unlockLevel, by the start of its name (items
 // are named like "Rug Pink"). Confirm against the real ecosystem item names.
 const DECOR_UNLOCK_LEVELS: { namePrefix: string; unlockLevel: number }[] = [
-  { namePrefix: "Teddy Bear", unlockLevel: 2 },
+  { namePrefix: "Spinning Top", unlockLevel: 1 },
+  { namePrefix: "Nutcracker", unlockLevel: 2 },
+  { namePrefix: "Jack-In-The-Box", unlockLevel: 2 },
   { namePrefix: "Rug", unlockLevel: 2 },
-  { namePrefix: "Train", unlockLevel: 3 },
+  { namePrefix: "Wind-Up Robot", unlockLevel: 3 },
+  { namePrefix: "Sailboat", unlockLevel: 3 },
   { namePrefix: "Awning", unlockLevel: 3 },
   { namePrefix: "Lights", unlockLevel: 3 },
 ];
@@ -58,6 +61,9 @@ export const getDecorUnlockLevel = (itemName: string) =>
   DECOR_UNLOCK_LEVELS.find(({ namePrefix }) => itemName.toLowerCase().startsWith(namePrefix.toLowerCase()))
     ?.unlockLevel ?? 1;
 
+// The rug color given free with a player's first display claim (if they don't own that rug yet): the Blue Rug
+export const CLAIM_GIFT_RUG_COLOR = "blue";
+
 // Price for a decoration whose ecosystem item has no cost set yet.
 export const DEFAULT_DECOR_COST = 10;
 
@@ -66,7 +72,7 @@ type DecorItemType = { type?: string; slot?: string; name: string; cost?: number
 const SLOT_TYPES: DecorSlotType[] = ["rug", "awning", "lights", "toy"];
 
 // The toys players craft and sell (Rocking Horse, Brown Teddy Bear, Black Train): only in the crafting flow, never
-// sold at Decorations. Every other toy color (White Teddy Bear, Silver Train, Pink Teddy Bear, ...) is a decoration.
+// sold at Decorations. Every other toy (Spinning Top, Nutcracker, Sailboat, ...) is a decoration.
 export const isCraftedToy = (item: { name: string; displayName?: string }) =>
   TOY_RECIPES.some((recipe) => !!getCraftedToyItem(recipe, [item]));
 

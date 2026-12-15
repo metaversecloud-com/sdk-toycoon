@@ -67,9 +67,7 @@ export const handleCollectToy = async (req: Request, res: Response) => {
       action: `collect_toy_${recipe.id}`,
       alsoWrite: { [timerPath]: null, totalToysCrafted, [typePath]: previousTypeCount + 1, recentCraftTimes },
       analytics: toAnalytics(credentials, [
-        { name: "toycoon_toy_crafted" },
         { name: `toysCrafted-${recipe.id}` },
-        ...(recipe.id === "teddy_bear" ? [{ name: "toycoon_bear_crafted" }] : []),
       ]),
       profileId,
       visitor,

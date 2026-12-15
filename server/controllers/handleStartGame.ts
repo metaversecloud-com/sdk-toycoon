@@ -32,13 +32,16 @@ export const handleStartGame = async (req: Request, res: Response) => {
 
     if (!visitorData.startedWorlds?.[urlSlug]) {
       const boothList = Object.values(booths);
-      const allBoothsTaken = boothList.length > 0 && boothList.every(({ ownerId }) => !!ownerId);
+      const hasOpenBooth = boothList.some(({ ownerId }) => !ownerId);
+      const allBoothsTaken = boothList.length > 0 && !hasOpenBooth;
+      // Whether the player could have claimed a display instead (a world with no displays counts as unavailable)
+      const analyticName = hasOpenBooth ? "starts-boothsAvailable" : "starts-boothsUnavailable";
 
       await Promise.all([
         // Whole map written (not a dot path) so records created before startedWorlds existed get it as an object
         visitor.updateDataObject(
           { startedWorlds: { ...visitorData.startedWorlds, [urlSlug]: true } },
-          { analytics: [{ analyticName: "starts", profileId, urlSlug, uniqueKey: profileId }] },
+          { analytics: [{ analyticName, profileId, urlSlug, uniqueKey: profileId }] },
         ),
         allBoothsTaken ? flagBoothsFull({ credentials, world, worldData }) : null,
       ]);

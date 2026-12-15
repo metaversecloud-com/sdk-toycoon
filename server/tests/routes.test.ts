@@ -230,7 +230,7 @@ describe("routes", () => {
   });
 
   test("POST /start-game marks this world as started in one write, with the starts analytic", async () => {
-    const { visitor } = setUpWorld();
+    const { visitor } = setUpWorld(); // has an open display
     currentWorldData.allowPlayWithoutBooth = true;
 
     const res = await request(makeApp()).post("/api/start-game").query(baseCreds);
@@ -241,9 +241,35 @@ describe("routes", () => {
     expect(visitor.updateDataObject).toHaveBeenCalledWith(
       { startedWorlds: { "my-world": true } },
       {
-        analytics: [{ analyticName: "starts", profileId: "profile-me", urlSlug: "my-world", uniqueKey: "profile-me" }],
+        analytics: [
+          {
+            analyticName: "starts-boothsAvailable",
+            profileId: "profile-me",
+            urlSlug: "my-world",
+            uniqueKey: "profile-me",
+          },
+        ],
       },
     );
+  });
+
+  test("POST /start-game reports starts-boothsUnavailable when every display is taken or there are none", async () => {
+    const { visitor } = setUpWorld();
+    const unavailable = expect.objectContaining({
+      analytics: [expect.objectContaining({ analyticName: "starts-boothsUnavailable" })],
+    });
+
+    mockUtils.getBoothIndex.mockResolvedValue({
+      booths: { "booth-a": { keyAssetId: "key-a", ownerId: "profile-a" } },
+      world: {},
+      worldData: { allowPlayWithoutBooth: true },
+    });
+    await request(makeApp()).post("/api/start-game").query(baseCreds);
+    expect(visitor.updateDataObject).toHaveBeenLastCalledWith(expect.anything(), unavailable);
+
+    mockUtils.getBoothIndex.mockResolvedValue({ booths: {}, world: {}, worldData: { allowPlayWithoutBooth: true } });
+    await request(makeApp()).post("/api/start-game").query(baseCreds);
+    expect(visitor.updateDataObject).toHaveBeenLastCalledWith(expect.anything(), unavailable);
   });
 
   test("POST /start-game keeps other worlds' starts and doesn't write again once started here", async () => {

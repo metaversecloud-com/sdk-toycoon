@@ -31,7 +31,10 @@ export const useClaimBooth = () => {
       setClaimResult(data.result);
 
       const isElsewhere = data.ownedBoothSceneDropId !== currentSceneDropId;
-      if (teleportAfterClaim && data.result !== "allBoothsTaken" && isElsewhere) await backendAPI.post("/teleport/my-booth");
+      if (teleportAfterClaim && data.result !== "allBoothsTaken" && isElsewhere) {
+        // Opens the display's drawer, which points a new owner to the Materials Box
+        await backendAPI.post("/teleport/my-booth", { justClaimed: data.result === "claimed" });
+      }
 
       const { data: gameState } = await backendAPI.get("/game-state");
       setGameState(dispatch, gameState);

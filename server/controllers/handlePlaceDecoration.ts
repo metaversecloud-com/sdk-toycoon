@@ -83,10 +83,7 @@ export const handlePlaceDecoration = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: "decor",
       alsoWrite: { [placementPath]: item.name, [placedEverPath]: true },
-      analytics: [
-        { analyticName: "toycoon_decor_placed", profileId, urlSlug, uniqueKey: `${profileId}_${spot}` },
-        ...toAnalytics(credentials, [{ name: `decorPlacements-${spotType}` }]),
-      ],
+      analytics: toAnalytics(credentials, [{ name: `decorPlacements-${spotType}` }]),
       profileId,
       visitor,
       visitorData,

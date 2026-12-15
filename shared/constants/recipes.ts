@@ -22,8 +22,8 @@ export interface ToyRecipeType {
   // How long crafting takes. About 2/3 of the recipe's material bottleneck time, so materials can be gathered while
   // a toy is being made. Also drives the craft XP.
   craftSeconds: number;
-  // Crafting always produces this one item. Other colors (White Teddy Bear, Silver Train) are decoration variants
-  // only and are never crafted.
+  // Crafting always produces this one item. Other colors (the retired White Teddy Bear, Silver Train) are never
+  // crafted.
   craftedColor?: string;
 }
 
@@ -160,9 +160,11 @@ export const getCraftedToyItem = <T extends { name: string; displayName?: string
     );
   });
 /* ---------------------------------------------------------------------------------------------------------
- * DECORATION TOYS
- * The decoration-only color of each toy. They're sold at Decorations and never crafted; the crafted
- * toys (Rocking Horse, Brown Teddy Bear, Black Train) are only for crafting and selling.
+ * RETIRED DECORATION TOYS
+ * The old decoration-only colors of the crafted toys (White Rocking Horse, Pink Teddy Bear, Blue Train). They've been
+ * replaced at Decorations by toys that aren't crafted (Spinning Top, Nutcracker, ...) and their items are inactive.
+ * Kept so that, if one is still active in an ecosystem, it's never mistaken for the crafted toy (a "White Rocking
+ * Horse" would otherwise match the Rocking Horse recipe).
  * ------------------------------------------------------------------------------------------------------- */
 export const DECOR_TOY_COLORS: { [recipeId in ToyTypeId]: string } = {
   rocking_horse: "White",

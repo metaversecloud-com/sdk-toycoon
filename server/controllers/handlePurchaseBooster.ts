@@ -7,6 +7,7 @@ import {
   getInventoryItems,
   initializeVisitorData,
   modifyVisitorInventoryItem,
+  toAnalytics,
 } from "@utils/index.js";
 import { CURRENCY_ITEM_NAME } from "../constants.js";
 
@@ -17,7 +18,7 @@ import { CURRENCY_ITEM_NAME } from "../constants.js";
 export const handlePurchaseBooster = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { profileId } = credentials;
 
     // ----- 1. Check the request -----
     const booster = BOOSTERS[req.body?.boosterId as BoosterIdType];
@@ -29,15 +30,14 @@ export const handlePurchaseBooster = async (req: Request, res: Response) => {
     ]);
     const item = Object.values(ecosystemBoosters).find((candidate) => getBoosterForItem(candidate)?.id === booster.id);
     if (!item) throw `${booster.displayName} isn't set up in the ecosystem yet.`;
-    if (visitorInventory.level < booster.unlockLevel) throw `${booster.displayName} unlocks at level ${booster.unlockLevel}.`;
+    if (visitorInventory.level < booster.unlockLevel)
+      throw `${booster.displayName} unlocks at level ${booster.unlockLevel}.`;
     if (visitorInventory.coins < booster.cost) throw "Not enough Toy Tokens.";
 
     // One purchase at a time, so a double-tap can't buy (and charge for) two. The purchase analytic rides on this write.
     const claimed = await claimActionLock({
       action: "buy_booster",
-      analytics: [
-        { analyticName: "toycoon_booster_purchased", profileId, urlSlug, uniqueKey: `${profileId}_${booster.id}` },
-      ],
+      analytics: toAnalytics(credentials, [{ name: "boostersPurchased" }, { name: `boostersPurchased-${booster.id}` }]),
       profileId,
       visitor,
       visitorData,
@@ -57,8 +57,13 @@ export const handlePurchaseBooster = async (req: Request, res: Response) => {
     try {
       boosterItem = await modifyVisitorInventoryItem({ credentials, visitor, id: item.id, quantity: 1 });
     } catch (grantError) {
-      await modifyVisitorInventoryItem({ credentials, visitor, name: CURRENCY_ITEM_NAME, quantity: booster.cost }).catch(
-        (error) => errorHandler({ error, functionName: "handlePurchaseBooster", message: "Error refunding Toy Tokens" }),
+      await modifyVisitorInventoryItem({
+        credentials,
+        visitor,
+        name: CURRENCY_ITEM_NAME,
+        quantity: booster.cost,
+      }).catch((error) =>
+        errorHandler({ error, functionName: "handlePurchaseBooster", message: "Error refunding Toy Tokens" }),
       );
       throw grantError;
     }

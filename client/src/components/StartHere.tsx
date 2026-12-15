@@ -155,7 +155,12 @@ export const StartHere = () => {
           {availableBoothCount === 1 ? "1 display open" : `${availableBoothCount} displays open`}
         </p>
         {hasOpenBooths ? (
-          <button type="button" className="tc-cta" disabled={isClaiming} onClick={() => claimBooth()}>
+          <button
+            type="button"
+            className="tc-cta"
+            disabled={isClaiming}
+            onClick={() => claimBooth({ teleportAfterClaim: true })}
+          >
             {isClaiming ? "Claiming..." : "Claim my display"}
           </button>
         ) : (
@@ -227,7 +232,12 @@ export const StartHere = () => {
           <span aria-hidden="true">🎪 </span>
           {availableBoothCount === 1 ? "1 display open" : `${availableBoothCount} displays open`}
         </p>
-        <button type="button" className="tc-cta" disabled={isClaiming || !hasOpenBooths} onClick={() => claimBooth()}>
+        <button
+          type="button"
+          className="tc-cta"
+          disabled={isClaiming || !hasOpenBooths}
+          onClick={() => claimBooth({ teleportAfterClaim: true })}
+        >
           {isClaiming ? "Claiming..." : hasOpenBooths ? "Claim my display" : "No displays open"}
         </button>
         <p className="p3 tc-muted">

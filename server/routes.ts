@@ -20,6 +20,7 @@ import {
   handleResetLeaderboard,
   handleResetWorld,
   handleSellToy,
+  handleSetPlayWithoutBooth,
   handleSetTimerSpeed,
   handleStartGame,
   handleStartMaterial,
@@ -81,5 +82,6 @@ router.post("/admin/refresh-booths", requireAdmin, handleRefreshBooths);
 router.post("/admin/reset-world", requireAdmin, handleResetWorld);
 router.post("/admin/reset-leaderboard", requireAdmin, handleResetLeaderboard);
 router.post("/admin/timer-speed", requireAdmin, handleSetTimerSpeed);
+router.post("/admin/play-without-booth", requireAdmin, handleSetPlayWithoutBooth);
 
 export default router;

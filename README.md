@@ -62,7 +62,7 @@ The **Start Here** screen in the Main Scene walks new players through these step
 | Cashier              | `/sell`        | Sell toys by quantity or all at once                                                                                                |
 | Decorations          | `/decorations` | Buy rugs, awnings, lights, and decoration toys                                                                                      |
 | Boosters             | `/boosters`    | Buy and activate boosters, with live countdowns                                                                                     |
-| Trophy               | `/trophy`      | World leaderboard and all 25 badges                                                                                                 |
+| Trophy               | `/trophy`      | The player's own stats (My Stats), the world's top 25 players, and all 25 badges                                                    |
 | Teleport             | `/teleport`    | Handles teleport links                                                                                                              |
 
 ### Player features
@@ -340,15 +340,17 @@ Everything shared by the whole world lives here, so the game works as one instan
   booths: { [sceneDropId]: { keyAssetId: string; ownerId: string | null } };  // index of every display
   boothsIndexedAt?: number;                                                   // ms; last time the index was rebuilt
   boothsFullAlert?: { lastTriggeredAt: number; turnedAwayCount: number } | null;
-  leaderboard: { [profileId]: "displayName|totalXp|level|totalToysCrafted" };  // shown on the Trophy page
+  leaderboard: { [profileId]: "displayName|totalXp|level|totalToysCrafted" };  // top 100 only; shown on the Trophy page
   timerSpeed?: number;                                                        // admin timer multiplier
-  allowPlayWithoutBooth?: boolean;  // set by hand; true = play without a display (see below). Missing/false = display required
+  allowPlayWithoutBooth?: boolean;  // admin setting; true = play without a display (see below). Missing/false = display required
 }
 ```
 
 **Finding displays.** Each display is its own dropped booth scene (save one display as a scene and drop it once per display). The index is rebuilt from the world's scenes when someone clicks part of a display it doesn't know yet, and every couple of minutes at most while the world has no displays or none open, so newly dropped displays show up on Start Here on their own. Admins can rebuild it right away with **Refresh displays** in the admin panel.
 
-**Playing without a display.** Set `allowPlayWithoutBooth: true` on the World data object to let players play without claiming a display. Players without a display see a **Start** button on the Start Here screen. Pressing it records the world in the player's `startedWorlds` and opens the Materials Box, Toy Assembly, Cashier, Decorations shop, and Boosters. Decorating a display still needs a display. Everything a player earns lives in their inventory and visitor data, so nothing is lost when they get a display later, here or in another world.
+**Leaderboard size.** The leaderboard keeps only the top 100 players (`LEADERBOARD_SIZE` in `server/constants.ts`), so the World data object stays small however many people play. A player's row is written only if they're already on the board or would beat its last row. Each server reads a world's board at most once a minute to decide that. Whenever the stored board is read with more than 100 rows, it's trimmed back to the top 100. The Trophy page lists the top 25 (`LEADERBOARD_DISPLAY_SIZE`). Above that list, **My Stats** shows players their own level, XP, and toys crafted, with their rank whenever they're in the stored top 100.
+
+**Playing without a display.** Admins can turn on **Play without a display** in the admin panel (it sets `allowPlayWithoutBooth: true` on the World data object) to let players play without claiming a display. Players without a display see a **Start** button on the Start Here screen. Pressing it records the world in the player's `startedWorlds` and opens the Materials Box, Toy Assembly, Cashier, Decorations shop, and Boosters. Decorating a display still needs a display. Everything a player earns lives in their inventory and visitor data, so nothing is lost when they get a display later, here or in another world.
 
 It works in two kinds of worlds:
 
@@ -394,7 +396,7 @@ All routes take the Topia interactive credentials as query parameters.
 | Method | Route            | Description                                                                                             |
 | ------ | ---------------- | ------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/game-state`    | The player's data, inventory, ecosystem items, display info, admin status, timer speed, and server time |
-| `GET`  | `/leaderboard`   | The world's top 25 players plus the viewer's own rank                                                   |
+| `GET`  | `/leaderboard`   | The world's top 25 players, and the viewer's own row if they're in the stored top 100                   |
 | `GET`  | `/system/health` | App version and server status                                                                           |
 
 ### Displays
@@ -450,6 +452,7 @@ All routes take the Topia interactive credentials as query parameters.
 | `POST` | `/admin/reset-world`           | Release every display in the world (players keep their progress) |
 | `POST` | `/admin/reset-leaderboard`     | Clear the leaderboard                                            |
 | `POST` | `/admin/timer-speed`           | Set the world's timer multiplier                                 |
+| `POST` | `/admin/play-without-booth`    | `{ allowPlayWithoutBooth: boolean }`: turn play without a display on or off |
 
 ---
 
@@ -468,7 +471,7 @@ Events are sent to Topia analytics with each action.
 | Decor                | `decorPurchases-<spot type>`, `decorPlacements-<spot type>`, `decorRemovals`                                                                                                        |
 | Boosters             | `boostersPurchased`, `boostersPurchased-<booster>`, `boostersActivated`, `boostersActivated-<booster>`                                                                              |
 | Teleports            | `teleport-myBooth`, `teleport-mainScene`, `teleport-<station>`                                                                                                                      |
-| Admin                | `timerSpeedChanges-<preset>`, `leaderboardResets`                                                                                                                                   |
+| Admin                | `timerSpeedChanges-<preset>`, `playWithoutBoothChanges-on`, `playWithoutBoothChanges-off`, `leaderboardResets`                                                                                                                                   |
 
 ---
 

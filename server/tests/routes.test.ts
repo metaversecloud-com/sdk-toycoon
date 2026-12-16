@@ -11,6 +11,7 @@ jest.mock("@utils/index.js", () => ({
   getOwnedBoothSceneDropId: jest.requireActual("../utils/booths/getOwnedBoothSceneDropId").getOwnedBoothSceneDropId,
   toAnalytics: jest.requireActual("../utils/trackAnalytics").toAnalytics,
   rankLeaderboard: jest.requireActual("../utils/leaderboard/leaderboardEntries").rankLeaderboard,
+  trimLeaderboard: jest.requireActual("../utils/leaderboard/trimLeaderboard").trimLeaderboard,
   initializeWorldData: jest.fn(),
   allowsPlayWithoutBooth: jest.requireActual("../utils/booths/allowsPlayWithoutBooth").allowsPlayWithoutBooth,
   flagBoothsFull: jest.fn(),
@@ -192,6 +193,53 @@ describe("routes", () => {
     ]);
     expect(res.body.myEntry).toMatchObject({ profileId: "profile-me", rank: 1, totalXp: 900 });
     expect(mockUtils.initializeVisitorData).not.toHaveBeenCalled();
+  });
+
+  test("GET /leaderboard trims a board past 100 players to the top 100, lists 25, and leaves out a viewer who isn't on it", async () => {
+    const world = { updateDataObject: jest.fn().mockResolvedValue(undefined) };
+    // 101 players with 1000..1100 XP, plus the viewer at the bottom with 5 XP
+    const leaderboard: Record<string, string> = { "profile-me": "Me|5|1|0" };
+    for (let index = 0; index <= 100; index++) leaderboard[`profile-${index}`] = `P${index}|${1000 + index}|5|1`;
+    mockUtils.initializeWorldData.mockResolvedValue({ world, worldData: { booths: {}, leaderboard } });
+
+    const res = await request(makeApp()).get("/api/leaderboard").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body.leaderboard).toHaveLength(25);
+    expect(res.body.leaderboard[0]).toMatchObject({ profileId: "profile-100", rank: 1 });
+    expect(res.body.leaderboard[24]).toMatchObject({ profileId: "profile-76", rank: 25 });
+    expect(res.body.myEntry).toBeNull();
+
+    const [[saved, options]] = world.updateDataObject.mock.calls;
+    expect(Object.keys(saved.leaderboard)).toHaveLength(100);
+    expect(saved.leaderboard).not.toHaveProperty("profile-me");
+    expect(saved.leaderboard).not.toHaveProperty("profile-0");
+    expect(options).toMatchObject({ lock: { releaseLock: true } });
+  });
+
+  test("GET /leaderboard gives the viewer's rank when they're on the board but below the 25 listed", async () => {
+    const leaderboard: Record<string, string> = { "profile-me": "Me|500|3|0" };
+    for (let index = 0; index < 40; index++) leaderboard[`profile-${index}`] = `P${index}|${1000 + index}|5|1`;
+    mockUtils.initializeWorldData.mockResolvedValue({ world: { updateDataObject: jest.fn() }, worldData: { booths: {}, leaderboard } });
+
+    const res = await request(makeApp()).get("/api/leaderboard").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body.leaderboard).toHaveLength(25);
+    expect(res.body.myEntry).toMatchObject({ profileId: "profile-me", rank: 41 });
+  });
+
+  test("GET /leaderboard doesn't write when the board is within the cap", async () => {
+    const world = { updateDataObject: jest.fn() };
+    mockUtils.initializeWorldData.mockResolvedValue({
+      world,
+      worldData: { booths: {}, leaderboard: { "profile-me": "Me|900|3|5" } },
+    });
+
+    const res = await request(makeApp()).get("/api/leaderboard").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(world.updateDataObject).not.toHaveBeenCalled();
   });
 
   test("GET /game-state answers with the error when loading the visitor fails", async () => {

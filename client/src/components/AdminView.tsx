@@ -21,7 +21,7 @@ import {
 
 /**
  * Admin-only panel (opened from the gear button PageContainer shows to world admins).
- * Sets the world's timer speed and runs the destructive cleanup actions; every
+ * Sets the world's timer speed and play without a display, and runs the destructive cleanup actions; every
  * destructive action goes through a ConfirmationModal first.
  */
 
@@ -75,7 +75,13 @@ const describeResult = (
 
 export const AdminView = () => {
   const dispatch = useContext(GlobalDispatchContext);
-  const { boothsFullAlert, targetBooth, timerSpeed = DEFAULT_TIMER_MULTIPLIER } = useContext(GlobalStateContext);
+  const {
+    allowPlayWithoutBooth = false,
+    boothCount = 0,
+    boothsFullAlert,
+    targetBooth,
+    timerSpeed = DEFAULT_TIMER_MULTIPLIER,
+  } = useContext(GlobalStateContext);
 
   // The action waiting in the confirmation modal (null = modal closed)
   const [pendingAction, setPendingAction] = useState<AdminActionType | null>(null);
@@ -105,6 +111,26 @@ export const AdminView = () => {
       const { data: gameState } = await backendAPI.get("/game-state");
       setGameState(dispatch, gameState);
       setResultMessage(`Timers are now set to ${describeTimerMultiplier(chosenSpeed)}.`);
+    } catch (error) {
+      setErrorMessage(dispatch, error as ErrorType);
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  // Flips play without a display for the whole world. It can be changed back and nothing is lost, so no modal.
+  const savePlayWithoutBooth = async () => {
+    const nextValue = !allowPlayWithoutBooth;
+    setIsWorking(true);
+    setResultMessage("");
+    setErrorMessage(dispatch, "");
+    try {
+      await backendAPI.post("/admin/play-without-booth", { allowPlayWithoutBooth: nextValue });
+      const { data: gameState } = await backendAPI.get("/game-state");
+      setGameState(dispatch, gameState);
+      setResultMessage(
+        nextValue ? "Players can now play without a display." : "Players now need a display to play.",
+      );
     } catch (error) {
       setErrorMessage(dispatch, error as ErrorType);
     } finally {
@@ -267,6 +293,27 @@ export const AdminView = () => {
           <h3 id="tc-admin-displays" className="tc-admin-section__title">
             Displays
           </h3>
+          <div className="tc-admin-tool">
+            <div>
+              <p className="tc-admin-tool__name">Play without a display: {allowPlayWithoutBooth ? "On" : "Off"}</p>
+              <p className="tc-admin-section__text">
+                {allowPlayWithoutBooth
+                  ? "Players can press Start on the Start Here sign and play without claiming a display."
+                  : "Players must claim a display before they can play."}
+                {allowPlayWithoutBooth &&
+                  boothCount === 0 &&
+                  " This world has no displays, so turning this off means no one can play."}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={isWorking}
+              onClick={savePlayWithoutBooth}
+            >
+              {allowPlayWithoutBooth ? "Turn off" : "Turn on"}
+            </button>
+          </div>
           <div className="tc-admin-tool">
             <div>
               <p className="tc-admin-tool__name">Refresh displays</p>

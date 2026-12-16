@@ -166,11 +166,87 @@ describe("findNearestAsset", () => {
 });
 
 describe("updateLeaderboardEntry", () => {
+  // Each test uses its own world, since the server keeps a copy of each world's leaderboard between calls
+  const inWorld = (urlSlug: string) => ({ ...credentials, urlSlug });
+  // A full board: 100 players with 1000..1099 XP and 1 toy crafted each
+  const fullBoard = () => {
+    const leaderboard: Record<string, string> = {};
+    for (let index = 0; index < 100; index++) leaderboard[`profile-${index}`] = `P${index}|${1000 + index}|5|1`;
+    return leaderboard;
+  };
+
   test("writes the visitor's row into the World data object's leaderboard map", async () => {
     world.fetchDataObject.mockResolvedValue({ booths: {}, leaderboard: {} });
 
-    await updateLeaderboardEntry({ credentials, stats: { totalXp: 900, level: 3, totalToysCrafted: 5 } });
+    const entry = await updateLeaderboardEntry({
+      credentials: inWorld("lb-empty"),
+      stats: { totalXp: 900, level: 3, totalToysCrafted: 5 },
+    });
 
-    expect(world.updateDataObject).toHaveBeenCalledWith({ "leaderboard.profile-me": expect.any(String) }, {});
+    expect(entry).toBe("Me|900|3|5");
+    expect(world.updateDataObject).toHaveBeenCalledWith({ "leaderboard.profile-me": "Me|900|3|5" }, {});
+  });
+
+  test("skips the write when the board is full and the visitor wouldn't make it", async () => {
+    world.fetchDataObject.mockResolvedValue({ booths: {}, leaderboard: fullBoard() });
+
+    const entry = await updateLeaderboardEntry({
+      credentials: inWorld("lb-full-below"),
+      stats: { totalXp: 1000, level: 5, totalToysCrafted: 1 }, // ties the last row, so doesn't beat it
+    });
+
+    expect(entry).toBeNull();
+    expect(world.updateDataObject).not.toHaveBeenCalled();
+  });
+
+  test("writes a visitor who beats the last row of a full board", async () => {
+    world.fetchDataObject.mockResolvedValue({ booths: {}, leaderboard: fullBoard() });
+
+    await updateLeaderboardEntry({
+      credentials: inWorld("lb-full-beats"),
+      stats: { totalXp: 1000, level: 5, totalToysCrafted: 2 }, // same XP as the last row, more toys
+    });
+
+    expect(world.updateDataObject).toHaveBeenCalledWith({ "leaderboard.profile-me": "Me|1000|5|2" }, {});
+  });
+
+  test("always updates a visitor who's already on a full board", async () => {
+    world.fetchDataObject.mockResolvedValue({ booths: {}, leaderboard: { ...fullBoard(), "profile-0": "Me|1000|5|1" } });
+
+    await updateLeaderboardEntry({
+      credentials: { ...inWorld("lb-full-on"), profileId: "profile-0" },
+      stats: { totalXp: 1001, level: 5, totalToysCrafted: 1 },
+    });
+
+    expect(world.updateDataObject).toHaveBeenCalledWith({ "leaderboard.profile-0": "Me|1001|5|1" }, {});
+  });
+
+  test("trims a board stored past the cap before deciding", async () => {
+    world.fetchDataObject.mockResolvedValue({
+      booths: {},
+      leaderboard: { ...fullBoard(), "profile-low": "Low|1|1|0", "profile-lower": "Lower|0|1|0" },
+    });
+
+    const entry = await updateLeaderboardEntry({
+      credentials: inWorld("lb-over"),
+      stats: { totalXp: 2, level: 1, totalToysCrafted: 0 },
+    });
+
+    expect(entry).toBeNull();
+    expect(world.updateDataObject).toHaveBeenCalledTimes(1);
+    const [[saved]] = world.updateDataObject.mock.calls;
+    expect(Object.keys(saved.leaderboard)).toHaveLength(100);
+    expect(saved.leaderboard).not.toHaveProperty("profile-low");
+  });
+
+  test("reads the board once and reuses it for the next update in the same world", async () => {
+    world.fetchDataObject.mockResolvedValue({ booths: {}, leaderboard: {} });
+    const stats = { totalXp: 10, level: 1, totalToysCrafted: 0 };
+
+    await updateLeaderboardEntry({ credentials: inWorld("lb-cached"), stats });
+    await updateLeaderboardEntry({ credentials: inWorld("lb-cached"), stats });
+
+    expect(world.fetchDataObject).toHaveBeenCalledTimes(1);
+    expect(world.updateDataObject).toHaveBeenCalledTimes(2);
   });
 });

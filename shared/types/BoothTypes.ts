@@ -40,7 +40,7 @@ export interface WorldDataObjectType {
   // { profileId: "displayName|totalXp|level|totalToysCrafted" }; see server/utils/leaderboard/leaderboardEntries.ts
   leaderboard: { [profileId: string]: string };
   timerSpeed?: number | string; // multiplier set by an admin (older worlds: a preset name); read with getTimerMultiplier
-  // Set by hand. true = players can press Start on any Start Here sign and play without a display
+  // Set by an admin (or by hand). true = players can press Start on any Start Here sign and play without a display
   allowPlayWithoutBooth?: boolean;
 }
 

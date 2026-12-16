@@ -1,7 +1,8 @@
-import { useContext, useState } from "react";
+import { ReactNode, useContext, useState } from "react";
 
 // components
 import { Accordion } from "@/components";
+import { MyStats } from "./MyStats";
 
 // context
 import { GlobalDispatchContext } from "@/context/GlobalContext";
@@ -17,50 +18,51 @@ import { LeaderboardResponseType } from "@shared/types/LeaderboardTypes";
 export const SHOW_LEADERBOARD = false;
 
 /**
- * This world's top players (rank, level, XP, toys crafted), with the viewer's own rank if they're further down.
+ * This world's top players (rank, level, XP, toys crafted), shown in a panel under My Stats. `children` goes at the
+ * bottom of the panel (e.g. the admin's reset button).
  * A stacked list rather than a table, so it fits the narrow drawer: each player's stats sit under their name.
  */
-export const LeaderboardTable = ({ data }: { data: LeaderboardResponseType }) => {
-  if (data.leaderboard.length === 0) return <p className="p2">No players on the leaderboard yet.</p>;
-
+export const LeaderboardTable = ({ data, children }: { data: LeaderboardResponseType; children?: ReactNode }) => {
   const { leaderboard, myEntry } = data;
-  const isMeInTop = leaderboard.some(({ profileId }) => profileId === myEntry?.profileId);
 
   return (
-    <div className="grid gap-2">
-      <ol className="tc-leaderboard" aria-label={`Top ${leaderboard.length} players in this world`}>
-        {leaderboard.map((entry) => {
-          const isMe = entry.profileId === myEntry?.profileId;
-          return (
-            <li
-              key={entry.profileId}
-              className={`tc-leaderboard__row${isMe ? " tc-leaderboard__row--me" : ""}`}
-              aria-current={isMe ? "true" : undefined}
-            >
-              <span className="tc-leaderboard__rank">
-                <span className="sr-only">Rank </span>
-                {entry.rank}
-              </span>
-              <span className="tc-leaderboard__player">
-                <span className="tc-leaderboard__name">
-                  {entry.displayName}
-                  {isMe && " (you)"}
+    <section className="tc-panel tc-panel--list" aria-labelledby="tc-top-players">
+      <h3 id="tc-top-players" className="tc-admin-section__title">
+        Top Players
+      </h3>
+      {leaderboard.length === 0 ? (
+        <p className="p2">No players on the leaderboard yet.</p>
+      ) : (
+        <ol className="tc-leaderboard" aria-label={`Top ${leaderboard.length} players in this world`}>
+          {leaderboard.map((entry) => {
+            const isMe = entry.profileId === myEntry?.profileId;
+            return (
+              <li
+                key={entry.profileId}
+                className={`tc-leaderboard__row${isMe ? " tc-leaderboard__row--me" : ""}`}
+                aria-current={isMe ? "true" : undefined}
+              >
+                <span className="tc-leaderboard__rank">
+                  <span className="sr-only">Rank </span>
+                  {entry.rank}
                 </span>
-                <span className="tc-leaderboard__stats">
-                  Level {entry.level} · {entry.totalXp.toLocaleString()} XP · {entry.totalToysCrafted.toLocaleString()}{" "}
-                  {entry.totalToysCrafted === 1 ? "toy" : "toys"} crafted
+                <span className="tc-leaderboard__player">
+                  <span className="tc-leaderboard__name">
+                    {entry.displayName}
+                    {isMe && " (you)"}
+                  </span>
+                  <span className="tc-leaderboard__stats">
+                    Level {entry.level} · {entry.totalXp.toLocaleString()} XP ·{" "}
+                    {entry.totalToysCrafted.toLocaleString()} {entry.totalToysCrafted === 1 ? "toy" : "toys"} crafted
+                  </span>
                 </span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      {myEntry && !isMeInTop && (
-        <p className="p2">
-          You're #{myEntry.rank} with {myEntry.totalXp.toLocaleString()} XP.
-        </p>
+              </li>
+            );
+          })}
+        </ol>
       )}
-    </div>
+      {children}
+    </section>
   );
 };
 
@@ -92,7 +94,12 @@ export const Leaderboard = () => {
         </p>
       );
     if (!data) return null;
-    return <LeaderboardTable data={data} />;
+    return (
+      <div className="tc-panel-stack">
+        <MyStats myEntry={data.myEntry} />
+        <LeaderboardTable data={data} />
+      </div>
+    );
   };
 
   return (

@@ -2,7 +2,8 @@
  * Shared types between client and server for the per-world leaderboard
  */
 
-// Stored on the Main Scene key asset (MAIN_SCENE_UNIQUE_NAME): profileId → "displayName|totalXp|level|totalToysCrafted"
+// The World data object's leaderboard map: profileId → "displayName|totalXp|level|totalToysCrafted". Holds only the top
+// LEADERBOARD_SIZE players (server/constants.ts).
 export type LeaderboardDataType = Record<string, string>;
 
 // One ranked row, parsed from the stored string (see rankLeaderboard)
@@ -17,6 +18,6 @@ export interface LeaderboardEntryType {
 
 // GET /leaderboard
 export interface LeaderboardResponseType {
-  leaderboard: LeaderboardEntryType[]; // top LEADERBOARD_SIZE
-  myEntry: LeaderboardEntryType | null; // the viewer's own row, even if they're outside the top 25
+  leaderboard: LeaderboardEntryType[]; // top LEADERBOARD_DISPLAY_SIZE (25), to list
+  myEntry: LeaderboardEntryType | null; // the viewer's own row if they're in the stored top 100, even below the list
 }

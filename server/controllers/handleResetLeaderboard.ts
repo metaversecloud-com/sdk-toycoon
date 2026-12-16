@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { errorHandler, getCredentials, World } from "@utils/index.js";
+import { errorHandler, forgetCachedLeaderboard, getCredentials, World } from "@utils/index.js";
 
 /**
  * Admin: empties this world's leaderboard. Only the World data object's leaderboard map is touched — players keep their
@@ -15,6 +15,8 @@ export const handleResetLeaderboard = async (req: Request, res: Response) => {
       { leaderboard: {} },
       { analytics: [{ analyticName: "leaderboardResets", profileId, urlSlug, uniqueKey: profileId }] },
     );
+    // This server's copy is out of date now; other servers catch up within LEADERBOARD_CACHE_MS
+    forgetCachedLeaderboard(urlSlug);
 
     return res.json({ success: true });
   } catch (error) {

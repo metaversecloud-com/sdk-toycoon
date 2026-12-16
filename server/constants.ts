@@ -63,8 +63,18 @@ export const BOOTH_ACTIVITY_WRITE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 // How many booths to clear in parallel during bulk admin operations
 export const CLEAR_BOOTHS_CONCURRENCY = 10;
 
-// How many players the leaderboard shows
-export const LEADERBOARD_SIZE = 25;
+// How many players the leaderboard keeps (and ranks, for My Stats). Rows below this are dropped, so the World data
+// object stays small however many people play in the world.
+export const LEADERBOARD_SIZE = 100;
+
+// How many of those players GET /leaderboard sends to show in the list, so it doesn't need much scrolling
+export const LEADERBOARD_DISPLAY_SIZE = 25;
+
+// How long a server trusts its copy of a world's leaderboard when deciding whether a player makes the board
+export const LEADERBOARD_CACHE_MS = 60 * 1000;
+
+// How many rows past LEADERBOARD_SIZE a server lets a world's leaderboard grow before it reads and trims it again
+export const LEADERBOARD_TRIM_SLACK = 10;
 
 // Ecosystem inventory item names for currencies (both type=CURRENCY in the ecosystem).
 // The in-game currency is "Toy Tokens"; internal field names (visitorInventory.coins, totalCoinsEarned) predate the

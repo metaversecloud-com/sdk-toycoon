@@ -11,6 +11,7 @@ export * from "./Confetti.js";
 export * from "./Leaderboard.js";
 export * from "./Loading.js";
 export * from "./materials/index.js";
+export * from "./MyStats.js";
 export * from "./PageContainer.js";
 export * from "./PlayerStats.js";
 export * from "./sell/index.js";

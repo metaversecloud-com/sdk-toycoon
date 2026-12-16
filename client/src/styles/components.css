@@ -1312,6 +1312,23 @@ button.tc-bubble:focus-visible,
   text-align: left;
 }
 
+/* Panels stacked one above the other, e.g. My Stats over Top Players on the Leaderboard tab */
+.tc-panel-stack {
+  display: grid;
+  gap: 12px;
+}
+
+/* A panel of left-aligned content stretched to its width (lists, stat rows) rather than centered */
+.tc-panel--list {
+  justify-items: stretch;
+  text-align: left;
+}
+
+/* My Stats' rows sit straight in its panel, which already has padding */
+.tc-my-stats .tc-booth-stats {
+  padding: 0;
+}
+
 .tc-leaderboard {
   display: grid;
   gap: 6px;
@@ -1478,7 +1495,7 @@ button.tc-bubble:focus-visible,
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding: 10px 0;
+  padding: 4px 0;
   text-align: left;
 }
 
@@ -1487,13 +1504,13 @@ button.tc-bubble:focus-visible,
 }
 
 .tc-booth-stats__row dt {
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
 .tc-booth-stats__row dd {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 

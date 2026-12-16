@@ -1,7 +1,7 @@
 import { KeyboardEvent, useContext, useEffect, useRef, useState } from "react";
 
 // components
-import { BadgeCase, ConfirmationModal, LeaderboardTable, PageContainer } from "@/components";
+import { BadgeCase, ConfirmationModal, LeaderboardTable, MyStats, PageContainer } from "@/components";
 
 // context
 import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
@@ -91,7 +91,8 @@ export const Trophy = () => {
     tabRefs.current[nextId]?.focus();
   };
 
-  // Leaderboard tab body: a loading line on the first fetch only, then the table and (for admins) the reset button
+  // Leaderboard tab body: a loading line on the first fetch only, then My Stats and Top Players (with the admin's reset
+  // button)
   const renderLeaderboard = () => {
     if (isLoadingLeaderboard && !leaderboard)
       return (
@@ -99,19 +100,22 @@ export const Trophy = () => {
           Loading leaderboard...
         </p>
       );
+    const resetButton = isAdmin && (
+      <button
+        type="button"
+        className="btn btn-danger-outline"
+        disabled={isLoadingLeaderboard}
+        onClick={() => setShowResetConfirm(true)}
+      >
+        Reset leaderboard
+      </button>
+    );
+    if (!leaderboard) return resetButton;
+    // My Stats and Top Players are separate panels, one above the other
     return (
       <>
-        {leaderboard && <LeaderboardTable data={leaderboard} />}
-        {isAdmin && (
-          <button
-            type="button"
-            className="btn btn-danger-outline"
-            disabled={isLoadingLeaderboard}
-            onClick={() => setShowResetConfirm(true)}
-          >
-            Reset leaderboard
-          </button>
-        )}
+        <MyStats myEntry={leaderboard.myEntry} />
+        <LeaderboardTable data={leaderboard}>{resetButton}</LeaderboardTable>
       </>
     );
   };
@@ -145,8 +149,9 @@ export const Trophy = () => {
             ))}
           </div>
 
+          {/* The Leaderboard tab holds two panels of its own (My Stats, Top Players); Badges is one panel */}
           <div
-            className="tc-panel tc-tabpanel"
+            className={activeTab === "leaderboard" ? "tc-panel-stack tc-tabpanel" : "tc-panel tc-tabpanel"}
             role="tabpanel"
             id={`tc-tabpanel-${activeTab}`}
             aria-labelledby={`tc-tab-${activeTab}`}

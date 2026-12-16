@@ -18,6 +18,7 @@ export * from "./handleRefreshBooths.js";
 export * from "./handleResetLeaderboard.js";
 export * from "./handleResetWorld.js";
 export * from "./handleSellToy.js";
+export * from "./handleSetPlayWithoutBooth.js";
 export * from "./handleSetTimerSpeed.js";
 export * from "./handleStartGame.js";
 export * from "./handleStartMaterial.js";

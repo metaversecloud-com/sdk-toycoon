@@ -127,7 +127,7 @@ export const BoothView = ({ booth }: { booth: TargetBoothType }) => {
 
         <div className="tc-panel tc-booth-actions">
           {renderAction()}
-          <TeleportButton destination="main-scene" className="btn btn-outline">
+          <TeleportButton destination="main-scene" className="btn btn-outline mt-2">
             Back to the workshop
           </TeleportButton>
         </div>

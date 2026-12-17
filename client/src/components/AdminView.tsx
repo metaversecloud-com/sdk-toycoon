@@ -77,6 +77,7 @@ export const AdminView = () => {
   const dispatch = useContext(GlobalDispatchContext);
   const {
     allowPlayWithoutBooth = false,
+    availableBoothCount = 0,
     boothCount = 0,
     boothsFullAlert,
     targetBooth,
@@ -128,9 +129,7 @@ export const AdminView = () => {
       await backendAPI.post("/admin/play-without-booth", { allowPlayWithoutBooth: nextValue });
       const { data: gameState } = await backendAPI.get("/game-state");
       setGameState(dispatch, gameState);
-      setResultMessage(
-        nextValue ? "Players can now play without a display." : "Players now need a display to play.",
-      );
+      setResultMessage(nextValue ? "Players can now play without a display." : "Players now need a display to play.");
     } catch (error) {
       setErrorMessage(dispatch, error as ErrorType);
     } finally {
@@ -290,9 +289,21 @@ export const AdminView = () => {
         </section>
 
         <section className="tc-admin-section" aria-labelledby="tc-admin-displays">
-          <h3 id="tc-admin-displays" className="tc-admin-section__title">
-            Displays
-          </h3>
+          <div className="tc-admin-section__header">
+            <h3 id="tc-admin-displays" className="tc-admin-section__title">
+              Displays
+            </h3>
+            {/* Open displays out of every display in the world, as of the last game-state load (or Refresh) */}
+            <p className="tc-admin-section__text">
+              <span aria-hidden="true">
+                {availableBoothCount}/{boothCount}
+              </span>
+              <span className="sr-only">
+                {availableBoothCount} of {boothCount}
+              </span>{" "}
+              available
+            </p>
+          </div>
           <div className="tc-admin-tool">
             <div>
               <p className="tc-admin-tool__name">Play without a display: {allowPlayWithoutBooth ? "On" : "Off"}</p>
@@ -305,12 +316,7 @@ export const AdminView = () => {
                   " This world has no displays, so turning this off means no one can play."}
               </p>
             </div>
-            <button
-              type="button"
-              className="btn btn-outline"
-              disabled={isWorking}
-              onClick={savePlayWithoutBooth}
-            >
+            <button type="button" className="btn btn-outline" disabled={isWorking} onClick={savePlayWithoutBooth}>
               {allowPlayWithoutBooth ? "Turn off" : "Turn on"}
             </button>
           </div>

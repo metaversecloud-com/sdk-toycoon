@@ -1128,6 +1128,15 @@ button.tc-bubble:focus-visible,
   font-size: 0.85rem;
 }
 
+/* A section title with a note on its right (e.g. Displays · Available displays: 94/100) */
+.tc-admin-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
 .tc-speed-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
@@ -1240,7 +1249,8 @@ button.tc-bubble:focus-visible,
   border-top: 1px solid var(--tc-cream-edge);
 }
 
-.tc-admin-section__title + .tc-admin-tool {
+.tc-admin-section__title + .tc-admin-tool,
+.tc-admin-section__header + .tc-admin-tool {
   padding-top: 0;
   border-top: 0;
 }

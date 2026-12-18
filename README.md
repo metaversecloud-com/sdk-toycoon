@@ -31,7 +31,7 @@ The game is built for classrooms. Timers, material caps, and shelf caps set the 
 
 ## How to Play
 
-1. **Claim a display:** Walk up to an open display, whose sign reads **"_ Claim Me _"**, and claim it, or claim one from the **Start Here** screen. The sign changes to **"<Your Name>'s Display"**. Each player can own one display per world. After claiming, the player is teleported to their display, its drawer opens, and it points them to the **Materials Box**. Players who don't own a **Blue Rug** yet get one free, with a toast telling them to place it in their new display.
+1. **Claim a display:** Walk up to an open display, whose sign reads **"✴ Claim Me ✴"**, and claim it, or claim one from the **Start Here** screen. The sign changes to **"<Your Name>'s Display"**. Each player can own one display per world. After claiming, the player is teleported to their display, its drawer opens, and it points them to the **Materials Box**. Players who don't own a **Blue Rug** yet get one free, with a toast telling them to place it in their new display.
 2. **Gather materials:** New players start with 1 Wood and 1 Fabric. At the **Materials Box**, start a material's timer. When it finishes, press **Collect**. **Collect All** grabs everything that's ready at once. The first time a player who has never crafted has enough for a Rocking Horse, a toast says "You have enough to craft! Head to Toy Assembly."
 3. **Craft toys:** At **Toy Assembly**, spend materials to craft a toy. Crafting goes Craft → Work in Progress → Collect. Only one of each toy can be crafting at a time.
 4. **Sell toys:** At the **Cashier**, sell toys for coins and XP. Players can pick a quantity or use **Sell all**.
@@ -69,7 +69,7 @@ The **Start Here** screen in the Main Scene walks new players through these step
 
 - **Instant feedback:** actions update the app right away, and the server's response confirms or corrects them.
 - **Server-synced timers:** countdowns use the server's clock, so a player's wrong device clock can't speed up or break a timer.
-- **Abandon my display:** a player can give up their display (with a confirmation). The display goes back to "_ Claim Me _", the decorations placed on it return to the player's inventory, and if they're standing in the display they're teleported back to the Main Scene. Materials, toys, coins, XP, and badges are kept, and the player can claim a display again.
+- **Abandon my display:** a player can give up their display (with a confirmation). The display goes back to "✴ Claim Me ✴", the decorations placed on it return to the player's inventory, and if they're standing in the display they're teleported back to the Main Scene. Materials, toys, coins, XP, and badges are kept, and the player can claim a display again.
 - **Action alerts:** when an action fails (for example, a player tries to craft without enough Wood), a message explaining why is pinned to the bottom of the drawer until the player dismisses it, so a failed tap never looks like it did nothing.
 
 ### Admin features
@@ -85,8 +85,9 @@ The **Start Here** screen in the Main Scene walks new players through these step
   | Very slow  | 6×                   |
   | Super slow | 20×                  |
 
-- **Clear a display:** release one display back to "_ Claim Me _" and reset its decorations.
+- **Clear a display:** release one display back to "✴ Claim Me ✴" and reset its decorations.
 - **Clear inactive displays:** release every display whose owner hasn't used it in **14 days**.
+- **Refresh displays:** rebuild the list of the world's displays right away, after dropping or deleting display scenes (see [When the app picks up display changes](#when-the-app-picks-up-display-changes)).
 - **Reset world:** release every display in the world and clear the "all displays taken" alert. Players keep their coins, XP, levels, and decorations. The leaderboard is reset separately.
 - **Reset leaderboard:** clear the world leaderboard.
 - **"All displays taken" alert:** when players are turned away because every display is claimed, admins see how many were turned away and when.
@@ -216,6 +217,24 @@ Badge rules live in [`shared/constants/badges.ts`](shared/constants/badges.ts).
 
 ## World Setup
 
+### Setting up a world
+
+1. **Drop the Main Scene first.** It has the Start Here sign and every station (Materials Box, Toy Assembly, Cashier, Decorations, Boosters).
+2. **Drop one display scene for each display you want.** Drop as many as you like, wherever you like. Players can only claim displays that exist, so drop at least one per player you expect, or turn on **Play without a display** in the admin view.
+
+> **Important:** Each display must be its own scene. The app tells displays apart by their scene, so drop the display scene again for every new display. Don't copy and paste a display's assets, and don't put two displays in one scene: copied assets end up as one display, or as a display whose decorations change on assets nobody can see.
+
+#### When the app picks up display changes
+
+The app keeps a list of the world's displays, which it rebuilds from the world's scenes:
+
+- **Right away** when a player clicks part of a display the list doesn't have yet, such as one you just dropped.
+- **On its own** when the world has no displays, or every display is taken, and the list is more than 2 minutes old. Open displays you add show up on the Start Here screen without anyone needing to click them.
+- **When a player's own display is gone.** If you delete a claimed display, its owner gets the claim option back the next time they open the app.
+- **When an admin presses Refresh.** **Refresh displays** in the admin view rebuilds the list right away. Use it after you drop or delete display scenes while other displays are still open, since the app doesn't rebuild the list on its own then.
+
+Clearing, abandoning, and claiming displays through the app updates the list right away.
+
 ### Required assets with unique names
 
 World builders must place these assets by hand. The app finds them by unique name; a name with a suffix added (e.g. `toycoon_materials_2`, as dropping a scene can produce) counts too. The Start Here sign and stations can be placed more than once.
@@ -229,7 +248,7 @@ World builders must place these assets by hand. The app finds them by unique nam
 | `toycoon_decorations` (or the older `toycoon_shop`) | Main Scene         | Decorations shop (opens `/decorations`)                                                                                                                              |
 | `toycoon_boosters`                                  | Main Scene         | Boosters station (opens `/boosters`). Name to be confirmed with Lina                                                                                                 |
 | `toycoon_booth`                                     | Each display scene | The display's key asset. Exactly one per display scene (drop the display scene once per display; don't copy its assets). Its data object stores who owns the display |
-| `toycoon_sign`                                      | Each display scene | Text sign: "_ Claim Me _" while open, "<Name>'s Display" once claimed                                                                                                |
+| `toycoon_sign`                                      | Each display scene | Text sign: "✴ Claim Me ✴" while open, "<Name>'s Display" once claimed                                                                                              |
 | `toycoon_awning`, `toycoon_lights`, `toycoon_rug`   | Each display scene | Web image assets for the awning, lights, and rug spots                                                                                                               |
 | `toycoon_slot1`, `toycoon_slot2`, `toycoon_slot3`   | Each display scene | Web image assets for the three toy spots                                                                                                                             |
 

@@ -38,9 +38,9 @@ export const DECOR_SLOT_TYPE_LABELS: { [slotType in DecorSlotType]: string } = {
   toy: "Toys",
 };
 
-// The sign at the top of every booth: "Claim Me!" while open, "<name>'s Display" once claimed
+// The sign at the top of every booth: "✴ Claim Me ✴" while open, "<name>'s Display" once claimed
 export const SIGN_UNIQUE_NAME = "toycoon_sign";
-export const UNCLAIMED_SIGN_TEXT = "Claim Me!";
+export const UNCLAIMED_SIGN_TEXT = "✴ Claim Me ✴";
 export const getClaimedSignText = (displayName: string) => `${displayName || "My"}'s Display`;
 
 // The level a decoration unlocks at when its metadata doesn't set unlockLevel, by the start of its name (items

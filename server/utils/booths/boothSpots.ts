@@ -138,11 +138,19 @@ export const resetBoothSpots = async ({ spots }: { spots: BoothSpotsType }) => {
 /**
  * Sets the text on a booth's sign. Returns false (and logs) if the scene has no sign asset.
  */
-export const setBoothSign = async ({ sign, text }: { sign?: DroppedAssetInterface; text: string }) => {
+export const setBoothSign = async ({
+  sign,
+  text,
+  textColor = "#000000",
+}: {
+  sign?: DroppedAssetInterface;
+  text: string;
+  textColor?: string;
+}) => {
   if (!sign) {
     console.warn(`[booths] No "${SIGN_UNIQUE_NAME}" asset in this booth scene; can't set its text to "${text}"`);
     return false;
   }
-  await sign.updateCustomTextAsset({}, text);
+  await sign.updateCustomTextAsset({ textColor }, text);
   return true;
 };

@@ -31,7 +31,7 @@ The game is built for classrooms. Timers, material caps, and shelf caps set the 
 
 ## How to Play
 
-1. **Claim a display:** Walk up to an open display, whose sign reads **"Claim Me!"**, and claim it, or claim one from the **Start Here** screen. The sign changes to **"<Your Name>'s Display"**. Each player can own one display per world. After claiming, the player is teleported to their display, its drawer opens, and it points them to the **Materials Box**. Players who don't own a **Blue Rug** yet get one free, with a toast telling them to place it in their new display.
+1. **Claim a display:** Walk up to an open display, whose sign reads **"_ Claim Me _"**, and claim it, or claim one from the **Start Here** screen. The sign changes to **"<Your Name>'s Display"**. Each player can own one display per world. After claiming, the player is teleported to their display, its drawer opens, and it points them to the **Materials Box**. Players who don't own a **Blue Rug** yet get one free, with a toast telling them to place it in their new display.
 2. **Gather materials:** New players start with 1 Wood and 1 Fabric. At the **Materials Box**, start a material's timer. When it finishes, press **Collect**. **Collect All** grabs everything that's ready at once. The first time a player who has never crafted has enough for a Rocking Horse, a toast says "You have enough to craft! Head to Toy Assembly."
 3. **Craft toys:** At **Toy Assembly**, spend materials to craft a toy. Crafting goes Craft → Work in Progress → Collect. Only one of each toy can be crafting at a time.
 4. **Sell toys:** At the **Cashier**, sell toys for coins and XP. Players can pick a quantity or use **Sell all**.
@@ -69,7 +69,7 @@ The **Start Here** screen in the Main Scene walks new players through these step
 
 - **Instant feedback:** actions update the app right away, and the server's response confirms or corrects them.
 - **Server-synced timers:** countdowns use the server's clock, so a player's wrong device clock can't speed up or break a timer.
-- **Abandon my display:** a player can give up their display (with a confirmation). The display goes back to "Claim Me!", the decorations placed on it return to the player's inventory, and if they're standing in the display they're teleported back to the Main Scene. Materials, toys, coins, XP, and badges are kept, and the player can claim a display again.
+- **Abandon my display:** a player can give up their display (with a confirmation). The display goes back to "_ Claim Me _", the decorations placed on it return to the player's inventory, and if they're standing in the display they're teleported back to the Main Scene. Materials, toys, coins, XP, and badges are kept, and the player can claim a display again.
 - **Action alerts:** when an action fails (for example, a player tries to craft without enough Wood), a message explaining why is pinned to the bottom of the drawer until the player dismisses it, so a failed tap never looks like it did nothing.
 
 ### Admin features
@@ -85,7 +85,7 @@ The **Start Here** screen in the Main Scene walks new players through these step
   | Very slow  | 6×                   |
   | Super slow | 20×                  |
 
-- **Clear a display:** release one display back to "Claim Me!" and reset its decorations.
+- **Clear a display:** release one display back to "_ Claim Me _" and reset its decorations.
 - **Clear inactive displays:** release every display whose owner hasn't used it in **14 days**.
 - **Reset world:** release every display in the world and clear the "all displays taken" alert. Players keep their coins, XP, levels, and decorations. The leaderboard is reset separately.
 - **Reset leaderboard:** clear the world leaderboard.
@@ -229,7 +229,7 @@ World builders must place these assets by hand. The app finds them by unique nam
 | `toycoon_decorations` (or the older `toycoon_shop`) | Main Scene         | Decorations shop (opens `/decorations`)                                                                                                                              |
 | `toycoon_boosters`                                  | Main Scene         | Boosters station (opens `/boosters`). Name to be confirmed with Lina                                                                                                 |
 | `toycoon_booth`                                     | Each display scene | The display's key asset. Exactly one per display scene (drop the display scene once per display; don't copy its assets). Its data object stores who owns the display |
-| `toycoon_sign`                                      | Each display scene | Text sign: "Claim Me!" while open, "<Name>'s Display" once claimed                                                                                                   |
+| `toycoon_sign`                                      | Each display scene | Text sign: "_ Claim Me _" while open, "<Name>'s Display" once claimed                                                                                                |
 | `toycoon_awning`, `toycoon_lights`, `toycoon_rug`   | Each display scene | Web image assets for the awning, lights, and rug spots                                                                                                               |
 | `toycoon_slot1`, `toycoon_slot2`, `toycoon_slot3`   | Each display scene | Web image assets for the three toy spots                                                                                                                             |
 
@@ -444,14 +444,14 @@ All routes take the Topia interactive credentials as query parameters.
 
 ### Admin (world admins only)
 
-| Method | Route                          | Description                                                      |
-| ------ | ------------------------------ | ---------------------------------------------------------------- |
-| `POST` | `/admin/clear-booth`           | Release one display                                              |
-| `POST` | `/admin/clear-inactive-booths` | Release every display inactive for 14+ days                      |
-| `POST` | `/admin/refresh-booths`        | Rebuild the display index from the world's scenes right away     |
-| `POST` | `/admin/reset-world`           | Release every display in the world (players keep their progress) |
-| `POST` | `/admin/reset-leaderboard`     | Clear the leaderboard                                            |
-| `POST` | `/admin/timer-speed`           | Set the world's timer multiplier                                 |
+| Method | Route                          | Description                                                                 |
+| ------ | ------------------------------ | --------------------------------------------------------------------------- |
+| `POST` | `/admin/clear-booth`           | Release one display                                                         |
+| `POST` | `/admin/clear-inactive-booths` | Release every display inactive for 14+ days                                 |
+| `POST` | `/admin/refresh-booths`        | Rebuild the display index from the world's scenes right away                |
+| `POST` | `/admin/reset-world`           | Release every display in the world (players keep their progress)            |
+| `POST` | `/admin/reset-leaderboard`     | Clear the leaderboard                                                       |
+| `POST` | `/admin/timer-speed`           | Set the world's timer multiplier                                            |
 | `POST` | `/admin/play-without-booth`    | `{ allowPlayWithoutBooth: boolean }`: turn play without a display on or off |
 
 ---
@@ -471,7 +471,7 @@ Events are sent to Topia analytics with each action.
 | Decor                | `decorPurchases-<spot type>`, `decorPlacements-<spot type>`, `decorRemovals`                                                                                                        |
 | Boosters             | `boostersPurchased`, `boostersPurchased-<booster>`, `boostersActivated`, `boostersActivated-<booster>`                                                                              |
 | Teleports            | `teleport-myBooth`, `teleport-mainScene`, `teleport-<station>`                                                                                                                      |
-| Admin                | `timerSpeedChanges-<preset>`, `playWithoutBoothChanges-on`, `playWithoutBoothChanges-off`, `leaderboardResets`                                                                                                                                   |
+| Admin                | `timerSpeedChanges-<preset>`, `playWithoutBoothChanges-on`, `playWithoutBoothChanges-off`, `leaderboardResets`                                                                      |
 
 ---
 

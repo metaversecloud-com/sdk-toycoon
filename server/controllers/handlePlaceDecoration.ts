@@ -20,6 +20,7 @@ import {
   getSpotBox,
   requireBoothInWorld,
   toAnalytics,
+  World,
 } from "@utils/index.js";
 
 /**
@@ -110,6 +111,15 @@ export const handlePlaceDecoration = async (req: Request, res: Response) => {
       .catch((error: any) =>
         errorHandler({ error, functionName: "handlePlaceDecoration", message: `Error resizing ${spot}` }),
       );
+
+    // Celebrate the new decoration on its spot
+    if (spotAsset.position) {
+      World.create(urlSlug, { credentials })
+        .triggerParticle({ name: "Firework2_BlueGreen", duration: 3, position: spotAsset.position })
+        .catch((error: any) =>
+          errorHandler({ error, functionName: "handlePlaceDecoration", message: "Error triggering particle effect" }),
+        );
+    }
 
     const placedDecorations = {
       ...visitorData.placedDecorations,

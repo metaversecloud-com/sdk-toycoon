@@ -101,6 +101,12 @@ export const awardXp = async ({
           text: levelUpTokens ? `You earned ${levelUpTokens} bonus Toy Tokens and unlocked new toys.` : "You unlocked new toys.",
         })
         .catch((error: any) => errorHandler({ error, functionName: "awardXp", message: "Error firing level-up toast" }));
+
+      visitor
+        .triggerParticle({ name: "firework2_gold", duration: 3 })
+        .catch((error: any) =>
+          errorHandler({ error, functionName: "awardXp", message: "Error triggering level-up particle effect" }),
+        );
     }
 
     updateLeaderboardEntry({

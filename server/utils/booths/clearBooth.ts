@@ -7,13 +7,14 @@ import { errorHandler } from "../errorHandler.js";
 import { standardizeError } from "../standardizeError.js";
 import { User } from "../topiaInit.js";
 import { getBoothSpots, resetBoothSpots, setBoothSign } from "./boothSpots.js";
+import { getBoothReleaseUpdate } from "./confirmOwnedBooth.js";
 
 /**
  * Releases a booth back to unclaimed without touching the previous owner's persistent inventory.
  * - Owner record: drops this world's boothIds entry and un-places this world's decor (every
  *   placedDecorations[slot][urlSlug]), which returns those items to the owner's available count in every world.
  *   Inventory (owned decor, Toy Tokens, XP) and counters/badges are never modified — decor is owned globally and permanently.
- * - Booth scene: every decor spot goes back to its empty picture and the sign to "Claim Me!" (best-effort).
+ * - Booth scene: every decor spot goes back to its empty picture and the sign to "✴ Claim Me ✴" (best-effort).
  * - Booth: owner metadata reset. claimCount is intentionally preserved; it versions the claim lock, and resetting it
  *   would make a future claim reuse a lock id that's still held from an earlier claim.
  *
@@ -45,16 +46,7 @@ export const clearBooth = async ({
 
       // Skip if the owner's record points at a different booth in this world — that data isn't ours to clear
       if (ownerData && (!recordedBoothId || recordedBoothId === sceneDropId)) {
-        // Dot-paths set to null so nested keys are actually removed (a plain object update may only merge)
-        const update: { [path: string]: unknown } = {};
-
-        if (recordedBoothId) update[`boothIds.${urlSlug}`] = null;
-
-        // placedDecorations is { [slot]: { [urlSlug]: decorationName } }, so un-place this world from every slot
-        for (const [slot, placementsByWorld] of Object.entries(ownerData.placedDecorations || {})) {
-          if (placementsByWorld?.[urlSlug] !== undefined) update[`placedDecorations.${slot}.${urlSlug}`] = null;
-        }
-
+        const update = getBoothReleaseUpdate(ownerData, urlSlug);
         if (Object.keys(update).length > 0) await owner.updateDataObject(update, {});
       }
     }
@@ -64,7 +56,7 @@ export const clearBooth = async ({
       .then((spots) =>
         Promise.all([
           resetBoothSpots({ spots }),
-          setBoothSign({ sign: spots[SIGN_UNIQUE_NAME], text: UNCLAIMED_SIGN_TEXT }),
+          setBoothSign({ sign: spots[SIGN_UNIQUE_NAME], text: UNCLAIMED_SIGN_TEXT, textColor: "#21642c" }),
         ]),
       )
       .catch((error: any) =>

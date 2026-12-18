@@ -1,11 +1,11 @@
 import { Request, Response } from "express";
 import {
+  confirmOwnedBooth,
   DroppedAsset,
   errorHandler,
   getBaseUrl,
   getBoothIndex,
   getCredentials,
-  getOwnedBoothSceneDropId,
   getVisitor,
   teleportVisitorToAsset,
   trackAnalytics,
@@ -19,14 +19,18 @@ import {
 export const handleTeleportToMyBooth = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { urlSlug } = credentials;
 
-    const [{ visitor, visitorData }, { booths }] = await Promise.all([
-      getVisitor(credentials),
-      getBoothIndex(credentials),
-    ]);
+    const [{ visitor, visitorData }, index] = await Promise.all([getVisitor(credentials), getBoothIndex(credentials)]);
 
-    const ownedBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
+    // Checked against the display itself, so a display deleted or cleared outside the app isn't one to go to
+    const { booths, ownedBoothSceneDropId } = await confirmOwnedBooth({
+      booths: index.booths,
+      credentials,
+      visitor,
+      visitorData,
+      world: index.world,
+    });
     if (!ownedBoothSceneDropId) {
       return res.status(404).json({ success: false, message: "You don't have a display in this world yet." });
     }

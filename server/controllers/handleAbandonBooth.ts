@@ -1,11 +1,11 @@
 import { Request, Response } from "express";
 import {
+  confirmOwnedBooth,
   clearBooth,
   errorHandler,
   getBoothData,
   getBoothIndex,
   getCredentials,
-  getOwnedBoothSceneDropId,
   getVisitor,
   trackAnalytics,
 } from "@utils/index.js";
@@ -18,14 +18,19 @@ import {
 export const handleAbandonBooth = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { profileId, urlSlug } = credentials;
+    const { profileId } = credentials;
 
-    const [{ visitor, visitorData }, { booths, world }] = await Promise.all([
-      getVisitor(credentials),
-      getBoothIndex(credentials),
-    ]);
+    const [{ visitor, visitorData }, index] = await Promise.all([getVisitor(credentials), getBoothIndex(credentials)]);
+    const { world } = index;
 
-    const sceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
+    // Checked against the display itself: a display deleted or cleared outside the app is let go of here already
+    const { booths, ownedBoothSceneDropId: sceneDropId } = await confirmOwnedBooth({
+      booths: index.booths,
+      credentials,
+      visitor,
+      visitorData,
+      world,
+    });
     if (!sceneDropId) {
       return res.status(404).json({ success: false, message: "You don't have a display in this world." });
     }

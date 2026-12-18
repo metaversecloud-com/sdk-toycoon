@@ -2,13 +2,15 @@ import { Request, Response } from "express";
 import {
   allowsPlayWithoutBooth,
   claimBooth,
+  confirmOwnedBooth,
   errorHandler,
   flagBoothsFull,
   getBoothSpots,
   getBoothIndex,
+  getBoothReleaseUpdate,
   getCredentials,
-  getOwnedBoothSceneDropId,
   grantClaimGiftRug,
+  isNotFoundError,
   initializeVisitorData,
   resetBoothSpots,
   setBoothSign,
@@ -28,12 +30,21 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
     const credentials = getCredentials(req.query);
     const { profileId, sceneDropId: clickedSceneDropId, urlSlug } = credentials;
 
-    const [{ visitor, visitorData, visitorInventory }, { booths, world, worldData }] = await Promise.all([
+    const [{ visitor, visitorData, visitorInventory }, index] = await Promise.all([
       initializeVisitorData(credentials),
       getBoothIndex(credentials, { rescanWhenFull: true }),
     ]);
+    const { world, worldData } = index;
 
-    const existingBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
+    // Checked against the display itself, so a player whose display was deleted or cleared outside the app can claim
+    // a new one instead of being sent to one they no longer have
+    const { booths, ownedBoothSceneDropId: existingBoothSceneDropId } = await confirmOwnedBooth({
+      booths: index.booths,
+      credentials,
+      visitor,
+      visitorData,
+      world,
+    });
     if (existingBoothSceneDropId) {
       const response: ClaimBoothResponseType = {
         result: "alreadyOwned",
@@ -68,7 +79,13 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
         level: visitorInventory.level,
         badges: visitorData.badges,
         boothRequired: !allowsPlayWithoutBooth(worldData),
+      }).catch((error) => {
+        // A display deleted from the world since the index was built: try the next one (the index drops it on its
+        // next rebuild)
+        if (isNotFoundError(error)) return null;
+        throw error;
       });
+      if (!claim) continue;
 
       if (claim.status === "claimed") {
         claimedBoothSceneDropId = sceneDropId;
@@ -89,13 +106,25 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
       const boothSceneDropId = claimedBoothSceneDropId;
       await Promise.all([
         world.updateDataObject({ [`booths.${boothSceneDropId}.ownerId`]: profileId }),
-        visitor.updateDataObject({ boothIds: { ...visitorData.boothIds, [urlSlug]: boothSceneDropId } }, {}),
-        // The booth's sign changes from "Claim Me!" to "<name>'s Display", and every decor spot starts out empty.
+        // Any decor still recorded as placed in this world belonged to a display they no longer have, and the new
+        // display starts out empty, so those items go back to their available count
+        visitor.updateDataObject(
+          {
+            ...getBoothReleaseUpdate({ placedDecorations: visitorData.placedDecorations }, urlSlug),
+            boothIds: { ...visitorData.boothIds, [urlSlug]: boothSceneDropId },
+          },
+          {},
+        ),
+        // The booth's sign changes from "✴ Claim Me ✴" to "<name>'s Display", and every decor spot starts out empty.
         // Best-effort: the claim already succeeded.
         getBoothSpots(credentials, boothSceneDropId)
           .then((spots) =>
             Promise.all([
-              setBoothSign({ sign: spots[SIGN_UNIQUE_NAME], text: getClaimedSignText(credentials.displayName) }),
+              setBoothSign({
+                sign: spots[SIGN_UNIQUE_NAME],
+                text: getClaimedSignText(credentials.displayName),
+                textColor: "#000000",
+              }),
               resetBoothSpots({ spots }),
             ]),
           )

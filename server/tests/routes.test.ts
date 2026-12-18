@@ -25,6 +25,14 @@ jest.mock("@utils/index.js", () => ({
   saveBadgeProgress: jest.fn(),
   trackAnalytics: jest.fn(),
   getOpenAnalytics: jest.fn(),
+  confirmOwnedBooth: jest.fn(),
+  getBoothReleaseUpdate: jest.requireActual("../utils/booths/confirmOwnedBooth").getBoothReleaseUpdate,
+  isNotFoundError: jest.requireActual("../utils/booths/confirmOwnedBooth").isNotFoundError,
+  claimBooth: jest.fn(),
+  getBoothSpots: jest.fn(),
+  setBoothSign: jest.fn(),
+  resetBoothSpots: jest.fn(),
+  grantClaimGiftRug: jest.fn(),
 }));
 
 const mockUtils = jest.mocked(require("@utils/index.js"));
@@ -72,6 +80,10 @@ const setUpWorld = () => {
   mockUtils.initializeVisitorData.mockResolvedValue({ visitor, visitorData, visitorInventory });
   currentWorldData = { booths, leaderboard: {}, timerSpeed: 2, boothsFullAlert: { at: 1 } };
   mockUtils.getBoothIndex.mockResolvedValue({ booths, worldData: currentWorldData });
+  mockUtils.confirmOwnedBooth.mockImplementation(async ({ booths }: any) => ({
+    booths,
+    ownedBoothSceneDropId: "booth-mine",
+  }));
   mockUtils.getInventoryItems.mockResolvedValue(ecosystem);
   mockUtils.settleAutoCollect.mockResolvedValue(null);
   mockUtils.getBoothData.mockResolvedValue({
@@ -81,7 +93,7 @@ const setUpWorld = () => {
   mockUtils.getBoothOwnerStats.mockResolvedValue({ toysCrafted: 4 });
   mockUtils.getOpenAnalytics.mockReturnValue([{ name: "appOpens" }]);
 
-  return { visitor, visitorData, visitorInventory };
+  return { booths, visitor, visitorData, visitorInventory };
 };
 
 describe("routes", () => {
@@ -374,5 +386,77 @@ describe("routes", () => {
     await request(makeApp()).post("/api/start-game").query(baseCreds);
 
     expect(mockUtils.flagBoothsFull).not.toHaveBeenCalled();
+  });
+
+  test("GET /game-state lets a player whose display is gone claim a new one", async () => {
+    setUpWorld();
+    mockUtils.confirmOwnedBooth.mockImplementation(async ({ booths }: any) => {
+      const { ["booth-mine"]: _gone, ...rest } = booths;
+      return { booths: rest, ownedBoothSceneDropId: null };
+    });
+
+    const res = await request(makeApp()).get("/api/game-state").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ ownsBoothInThisWorld: false, ownedBoothSceneDropId: null, boothCount: 2 });
+    expect(mockUtils.settleAutoCollect).toHaveBeenCalledWith(expect.objectContaining({ boothKeyAssetId: "" }));
+    expect(mockUtils.markBoothActive).not.toHaveBeenCalled();
+  });
+
+  test("GET /game-state checks a clicked display that may be the player's with the read it already made", async () => {
+    setUpWorld();
+    mockUtils.getBoothData.mockResolvedValue({ boothAsset: {}, boothData: { ownerId: null } });
+
+    await request(makeApp())
+      .get("/api/game-state")
+      .query({ ...baseCreds, sceneDropId: "booth-mine" });
+
+    expect(mockUtils.getBoothData).toHaveBeenCalledTimes(1);
+    expect(mockUtils.confirmOwnedBooth).toHaveBeenCalledWith(
+      expect.objectContaining({ knownBooth: { sceneDropId: "booth-mine", ownerId: null } }),
+    );
+  });
+
+  test("POST /claim-booth claims a new display when the old one is gone, clearing its stale decor", async () => {
+    const { booths, visitor, visitorData } = setUpWorld();
+    Object.assign(visitorData, { placedDecorations: { toycoon_rug: { "my-world": "Blue Rug", "other-world": "Red" } } });
+    const world = { updateDataObject: jest.fn().mockResolvedValue(undefined) };
+    mockUtils.getBoothIndex.mockResolvedValue({ booths, world, worldData: currentWorldData });
+    mockUtils.confirmOwnedBooth.mockResolvedValue({ booths, ownedBoothSceneDropId: null });
+    mockUtils.claimBooth.mockResolvedValue({ status: "claimed" });
+    mockUtils.getBoothSpots.mockResolvedValue({});
+
+    const res = await request(makeApp()).post("/api/claim-booth").query(baseCreds);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ success: true, result: "claimed", ownedBoothSceneDropId: "booth-free" });
+    expect(visitor.updateDataObject).toHaveBeenCalledWith(
+      { "placedDecorations.toycoon_rug.my-world": null, boothIds: { "my-world": "booth-free" } },
+      {},
+    );
+  });
+
+  test("POST /claim-booth skips a display deleted from the world since the index was built", async () => {
+    const { visitor } = setUpWorld();
+    const booths = {
+      "booth-gone": { keyAssetId: "key-gone", ownerId: null },
+      "booth-free": { keyAssetId: "key-free", ownerId: null },
+    };
+    const world = { updateDataObject: jest.fn().mockResolvedValue(undefined) };
+    mockUtils.getBoothIndex.mockResolvedValue({ booths, world, worldData: currentWorldData });
+    mockUtils.confirmOwnedBooth.mockResolvedValue({ booths, ownedBoothSceneDropId: null });
+    mockUtils.claimBooth.mockImplementation(async ({ keyAssetId }: any) => {
+      if (keyAssetId === "key-gone") throw Object.assign(new Error("Asset not found"), { originalError: { status: 404 } });
+      return { status: "claimed" };
+    });
+    mockUtils.getBoothSpots.mockResolvedValue({});
+
+    const res = await request(makeApp())
+      .post("/api/claim-booth")
+      .query({ ...baseCreds, sceneDropId: "booth-gone" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ result: "claimed", ownedBoothSceneDropId: "booth-free" });
+    expect(visitor.updateDataObject).toHaveBeenCalled();
   });
 });

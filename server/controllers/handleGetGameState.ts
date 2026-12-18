@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import {
+  confirmOwnedBooth,
   errorHandler,
   getBoothData,
   getBoothIndex,
@@ -7,7 +8,6 @@ import {
   getOpenAnalytics,
   getCredentials,
   getInventoryItems,
-  getOwnedBoothSceneDropId,
   initializeVisitorData,
   allowsPlayWithoutBooth,
   markBoothActive,
@@ -36,14 +36,35 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     const { profileId, sceneDropId, urlSlug } = credentials;
     const forceRefreshInventory = req.query.forceRefreshInventory === "true";
 
-    const [{ visitor, visitorData, visitorInventory }, { booths, worldData }] = await Promise.all([
+    const [{ visitor, visitorData, visitorInventory }, index] = await Promise.all([
       initializeVisitorData(credentials, { forceRefreshInventory, shouldGetVisitorDetails: true }),
       getBoothIndex(credentials, { rescanWhenFull: true }),
     ]);
+    const { world, worldData } = index;
+    const targetEntry = sceneDropId ? index.booths[sceneDropId] : undefined;
+
+    // The clicked display, and which display the player owns, checked against the display itself: one deleted or
+    // cleared outside the app no longer counts as theirs, so they can claim another. When the clicked display may be
+    // theirs, its read answers both.
+    const readTarget = () =>
+      targetEntry ? getBoothData(credentials, targetEntry.keyAssetId, sceneDropId) : Promise.resolve(null);
+    const confirmOwnership = (knownBooth?: { sceneDropId: string; ownerId: string | null } | null) =>
+      confirmOwnedBooth({ booths: index.booths, credentials, knownBooth, visitor, visitorData, world });
+    const targetMayBeOwn =
+      !!targetEntry && (targetEntry.ownerId === profileId || visitorData.boothIds?.[urlSlug] === sceneDropId);
+    let target: Awaited<ReturnType<typeof readTarget>>;
+    let ownership: Awaited<ReturnType<typeof confirmOwnership>>;
+    if (targetMayBeOwn) {
+      target = await readTarget();
+      ownership = await confirmOwnership(target && { sceneDropId, ownerId: target.boothData.ownerId });
+    } else {
+      [target, ownership] = await Promise.all([readTarget(), confirmOwnership()]);
+    }
+    const { booths, ownedBoothSceneDropId } = ownership;
+
     // Cached (and already refreshed above if forced), so this doesn't cost an extra API call
     const { ecosystemBoosters, ecosystemBadges, ecosystemDecorations, ecosystemMaterials, ecosystemToys } =
       await getInventoryItems(credentials);
-    const ownedBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
     const autoCollect = await settleAutoCollect({
       boothKeyAssetId: ownedBoothSceneDropId ? booths[ownedBoothSceneDropId].keyAssetId : "",
       credentials,
@@ -58,10 +79,9 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     let ownedBoothAsset: DroppedAssetInterface | null = null;
     let ownedBoothTimestamp: number | undefined; // the owner's stored activity time, when their booth was just read
     let visitedOwnerId: string | null = null; // whose display this is, when it's someone else's
-    const targetEntry = sceneDropId ? booths[sceneDropId] : undefined;
 
-    if (targetEntry) {
-      const { boothAsset, boothData } = await getBoothData(credentials, targetEntry.keyAssetId, sceneDropId);
+    if (target) {
+      const { boothAsset, boothData } = target;
       const isOwnedByVisitor = !!boothData.ownerId && boothData.ownerId === profileId;
 
       targetBooth = {

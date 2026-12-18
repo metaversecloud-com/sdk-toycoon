@@ -4,6 +4,7 @@ import GlobalProvider from "./context/GlobalProvider";
 import App from "./App";
 import "./index.css";
 
+// The app's entry point: global state around the router, around App (which reads the iframe's query params)
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <GlobalProvider>
     <BrowserRouter>

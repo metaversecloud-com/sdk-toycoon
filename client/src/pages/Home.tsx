@@ -1,43 +1,32 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext } from "react";
 
 // components
-import { PageContainer } from "@/components";
+import { BoothView, Leaderboard, PageContainer, SHOW_LEADERBOARD, StartHere } from "@/components";
 
 // context
-import { GlobalDispatchContext, GlobalStateContext } from "@/context/GlobalContext";
-import { ErrorType } from "@/context/types";
+import { GlobalStateContext } from "@/context/GlobalContext";
 
-// utils
-import { backendAPI, setErrorMessage, setGameState } from "@/utils";
+// hooks
+import { useGameState } from "@/hooks/useGameState";
 
+/**
+ * The iframe page for a booth key asset or the Start Here sign. A booth shows that display (plus the
+ * leaderboard when it's turned on); anything else, like the Start Here sign, shows the how-to-play screen.
+ */
 export const Home = () => {
-  const dispatch = useContext(GlobalDispatchContext);
-  const { droppedAsset, hasInteractiveParams } = useContext(GlobalStateContext);
-  const imgSrc = droppedAsset?.topLayerURL || droppedAsset?.bottomLayerURL;
-
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (hasInteractiveParams) {
-      backendAPI
-        .get("/game-state")
-        .then((response) => {
-          setGameState(dispatch, response.data);
-        })
-        .catch((error) => setErrorMessage(dispatch, error as ErrorType))
-        .finally(() => setIsLoading(false));
-    }
-  }, [hasInteractiveParams]);
+  const { targetBooth } = useContext(GlobalStateContext);
+  // The server works out targetBooth from the clicked asset
+  const { isLoading } = useGameState("home");
 
   return (
-    <PageContainer isLoading={isLoading} headerText="Server side example using interactive parameters">
-      {droppedAsset?.id && (
-        <div className="flex flex-col w-full items-start">
-          <p className="mt-4 mb-2">
-            You have successfully retrieved the dropped asset details for {droppedAsset.assetName}!
-          </p>
-          {imgSrc && <img className="w-96 h-96 object-cover rounded-2xl my-4" alt="preview" src={imgSrc} />}
+    <PageContainer isLoading={isLoading}>
+      {targetBooth ? (
+        <div className="grid gap-6">
+          <BoothView booth={targetBooth} />
+          {SHOW_LEADERBOARD && <Leaderboard />}
         </div>
+      ) : (
+        <StartHere />
       )}
     </PageContainer>
   );

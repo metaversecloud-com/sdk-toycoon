@@ -33,7 +33,7 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
         initializeVisitorData(credentials),
         getBoothIndex(credentials),
       ]);
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "collecting materials", {
+    await requireBoothOrStart(credentials, visitorData, "collecting materials", {
       booths,
       worldData,
     });
@@ -98,10 +98,7 @@ export const handleCollectAllMaterials = async (req: Request, res: Response) => 
 
     // ----- 4. One XP grant for the whole batch (each material pays its own XP) -----
     const xpEarned = readyBins.reduce((total, { id, xpReward }) => total + (collected[id] ? xpReward : 0), 0);
-    const xpResult =
-      xpEarned > 0
-        ? await awardBonusXp({ amount: xpEarned, boothKeyAssetId, credentials, visitor, visitorData })
-        : null;
+    const xpResult = xpEarned > 0 ? await awardBonusXp({ amount: xpEarned, credentials, visitor, visitorData }) : null;
 
     // ----- 5. Badges (best effort; writes only if one was earned) -----
     awardEarnedBadges({

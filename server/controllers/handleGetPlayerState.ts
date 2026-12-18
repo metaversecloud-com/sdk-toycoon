@@ -31,7 +31,6 @@ export const handleGetPlayerState = async (req: Request, res: Response) => {
     const ownedBoothSceneDropId = getOwnedBoothSceneDropId({ booths, profileId, urlSlug, visitorData });
 
     const autoCollect = await settleAutoCollect({
-      boothKeyAssetId: ownedBoothSceneDropId ? booths[ownedBoothSceneDropId].keyAssetId : "",
       credentials,
       ecosystemMaterials,
       timerSpeed: worldData?.timerSpeed,

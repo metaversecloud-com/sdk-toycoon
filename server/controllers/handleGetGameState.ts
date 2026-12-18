@@ -66,7 +66,6 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     const { ecosystemBoosters, ecosystemBadges, ecosystemDecorations, ecosystemMaterials, ecosystemToys } =
       await getInventoryItems(credentials);
     const autoCollect = await settleAutoCollect({
-      boothKeyAssetId: ownedBoothSceneDropId ? booths[ownedBoothSceneDropId].keyAssetId : "",
       credentials,
       ecosystemMaterials,
       timerSpeed: worldData?.timerSpeed,

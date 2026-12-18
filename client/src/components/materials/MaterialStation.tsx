@@ -70,13 +70,20 @@ export const MaterialStation = ({
   const renderBubble = () => {
     if (isLocked) {
       return (
-        <span className="tc-bubble tc-bubble--locked">
-          <span aria-hidden="true">🔒</span> Level {unlockLevel}
-        </span>
+        <div className="tc-bubble-wrapper">
+          <span className="tc-bubble tc-bubble--locked">
+            <span aria-hidden="true">🔒</span> Level {unlockLevel}
+          </span>
+        </div>
       );
     }
 
-    if (isFull) return <span className="tc-bubble tc-bubble--full">Full</span>;
+    if (isFull)
+      return (
+        <div className="tc-bubble-wrapper">
+          <span className="tc-bubble tc-bubble--full">Full</span>
+        </div>
+      );
 
     // Auto-Collector running: no manual buttons, just a looping progress bar and the time to the next unit
     if (autoState) {
@@ -85,21 +92,26 @@ export const MaterialStation = ({
           ? Math.max(1, Math.ceil(spawnIntervalSeconds - (((now - autoState.startedAt) / 1000) % spawnIntervalSeconds)))
           : 0;
       return (
-        <span className="tc-bubble tc-bubble--auto">
-          <span>
-            <span className="tc-bubble__gear" aria-hidden="true">
-              ⚙️
-            </span>{" "}
-            Auto · {formatTime(secondsToNext)}
+        <div className="tc-bubble-wrapper">
+          <span className="tc-bubble tc-bubble--auto">
+            <span>
+              <span className="tc-bubble__gear" aria-hidden="true">
+                ⚙️
+              </span>{" "}
+              Auto · {formatTime(secondsToNext)}
+            </span>
+            <span className="tc-progress" aria-hidden="true">
+              {/* Duration and start point are runtime data, so they're inline styles */}
+              <span
+                className="tc-progress__fill tc-progress__fill--loop"
+                style={{
+                  animationDuration: `${spawnIntervalSeconds}s`,
+                  animationDelay: `${phase.current?.delay ?? 0}s`,
+                }}
+              />
+            </span>
           </span>
-          <span className="tc-progress" aria-hidden="true">
-            {/* Duration and start point are runtime data, so they're inline styles */}
-            <span
-              className="tc-progress__fill tc-progress__fill--loop"
-              style={{ animationDuration: `${spawnIntervalSeconds}s`, animationDelay: `${phase.current?.delay ?? 0}s` }}
-            />
-          </span>
-        </span>
+        </div>
       );
     }
 
@@ -108,50 +120,56 @@ export const MaterialStation = ({
         ? Math.round(((spawnIntervalSeconds - secondsRemaining) / spawnIntervalSeconds) * 100)
         : 100;
       return (
-        <span className="tc-bubble tc-bubble--timer">
-          <span>
-            <span aria-hidden="true">🕒 </span>
-            {formatTime(secondsRemaining)}
+        <div className="tc-bubble-wrapper">
+          <span className="tc-bubble tc-bubble--timer">
+            <span>
+              <span aria-hidden="true">🕒 </span>
+              {formatTime(secondsRemaining)}
+            </span>
+            <span
+              className="tc-progress"
+              role="progressbar"
+              aria-label={`${displayName} progress`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percentDone}
+            >
+              {/* Width is runtime data, so it's the one inline style here */}
+              <span className="tc-progress__fill" style={{ width: `${percentDone}%` }} />
+            </span>
           </span>
-          <span
-            className="tc-progress"
-            role="progressbar"
-            aria-label={`${displayName} progress`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percentDone}
-          >
-            {/* Width is runtime data, so it's the one inline style here */}
-            <span className="tc-progress__fill" style={{ width: `${percentDone}%` }} />
-          </span>
-        </span>
+        </div>
       );
     }
 
     if (state === "ready") {
       return (
-        <button
-          type="button"
-          className="tc-bubble tc-bubble--collect"
-          disabled={isDisabled}
-          aria-label={`Collect ${displayName}`}
-          onClick={onCollect}
-        >
-          {isBusy ? "Collecting..." : `Collect!${xpReward > 0 ? ` +${xpReward} XP` : ""}`}
-        </button>
+        <div className="tc-bubble-wrapper">
+          <button
+            type="button"
+            className="tc-bubble tc-bubble--collect whitespace-pre-line"
+            disabled={isDisabled}
+            aria-label={`Collect ${displayName}`}
+            onClick={onCollect}
+          >
+            {isBusy ? "Collecting..." : `Collect!\n${xpReward > 0 ? ` +${xpReward} XP` : ""}`}
+          </button>
+        </div>
       );
     }
 
     return (
-      <button
-        type="button"
-        className="tc-bubble tc-bubble--start"
-        disabled={isDisabled}
-        aria-label={`Start making ${displayName}`}
-        onClick={onStart}
-      >
-        <span aria-hidden="true">▶</span> {isBusy ? "Starting..." : "Start"}
-      </button>
+      <div className="tc-bubble-wrapper">
+        <button
+          type="button"
+          className="tc-bubble tc-bubble--start"
+          disabled={isDisabled}
+          aria-label={`Start making ${displayName}`}
+          onClick={onStart}
+        >
+          <span aria-hidden="true">▶</span> {isBusy ? "Starting..." : "Start"}
+        </button>
+      </div>
     );
   };
 

@@ -32,7 +32,6 @@ export type AutoCollectSummaryType = {
  * Returns null when there was nothing to settle (no booster, nothing new, or another request is already settling).
  */
 export const settleAutoCollect = async ({
-  boothKeyAssetId,
   credentials,
   ecosystemMaterials,
   timerSpeed,
@@ -40,7 +39,6 @@ export const settleAutoCollect = async ({
   visitorData,
   visitorInventory,
 }: {
-  boothKeyAssetId: string;
   credentials: Credentials;
   ecosystemMaterials: { [itemId: string]: InventoryItemType };
   timerSpeed?: unknown; // this world's saved timer speed, so stations cycle as fast as they do for everyone else
@@ -122,7 +120,6 @@ export const settleAutoCollect = async ({
     if (xpEarned > 0) {
       const xpResult = await awardBonusXp({
         amount: xpEarned,
-        boothKeyAssetId,
         credentials,
         visitor,
         visitorData,

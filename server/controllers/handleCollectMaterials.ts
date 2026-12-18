@@ -18,8 +18,10 @@ import {
 export const handleCollectMaterial = async (req: Request, res: Response) => {
   try {
     const credentials = getCredentials(req.query);
-    const { boothKeyAssetId, generationStartedAt, material, state, visitor, visitorData, visitorInventory } =
-      await getMaterialBin(credentials, req.body?.materialId);
+    const { generationStartedAt, material, state, visitor, visitorData, visitorInventory } = await getMaterialBin(
+      credentials,
+      req.body?.materialId,
+    );
 
     if (state === "idle") throw `Start ${material.displayName} first.`;
     if (state === "generating") throw `${material.displayName} isn't ready yet.`;
@@ -30,7 +32,7 @@ export const handleCollectMaterial = async (req: Request, res: Response) => {
     const result = await collectFromBin({
       alongsideGrant:
         material.xpReward > 0
-          ? () => awardBonusXp({ amount: material.xpReward, boothKeyAssetId, credentials, visitor, visitorData })
+          ? () => awardBonusXp({ amount: material.xpReward, credentials, visitor, visitorData })
           : undefined,
       alsoWrite: { materialsCollected },
       analytics: toAnalytics(credentials, [{ name: "materialCollects", incrementBy: 1 }]),

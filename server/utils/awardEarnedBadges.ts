@@ -3,6 +3,7 @@ import { BADGES, getEarnedBadgeIds, normalizeBadgeName } from "@shared/constants
 import { Credentials, VisitorDataObjectType } from "../types/index.js";
 import { errorHandler } from "./errorHandler.js";
 import { getInventoryItems } from "./inventory/inventoryCache.js";
+import { isActiveInventoryItem } from "./inventory/structureEcosystemInventoryItem.js";
 
 /**
  * Grants every badge the player's progress has earned but they haven't been given yet (visitorData.badges), with a
@@ -34,7 +35,8 @@ export const awardEarnedBadges = async ({
     }).filter((id) => !alreadyGranted.has(id));
     if (earned.length === 0) return [];
 
-    const badgeItems = allItems.filter(({ type }) => type === "BADGE");
+    // Active items only: an archived copy of a badge can share its name, and granting that one fails or isn't shown
+    const badgeItems = allItems.filter((item) => item.type === "BADGE" && isActiveInventoryItem(item));
     const granted: string[] = [];
     const missing: string[] = [];
 

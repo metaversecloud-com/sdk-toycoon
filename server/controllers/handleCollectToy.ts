@@ -41,7 +41,7 @@ export const handleCollectToy = async (req: Request, res: Response) => {
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "crafting toys", {
+    await requireBoothOrStart(credentials, visitorData, "crafting toys", {
       booths,
       worldData,
     });
@@ -81,7 +81,6 @@ export const handleCollectToy = async (req: Request, res: Response) => {
         modifyVisitorInventoryItem({ credentials, visitor, id: toy.id, quantity: 1 }),
         awardBonusXp({
           amount: getCraftXp(recipe), // time-based XP from shared/constants/economy.ts
-          boothKeyAssetId,
           credentials,
           totalToysCrafted,
           visitor,

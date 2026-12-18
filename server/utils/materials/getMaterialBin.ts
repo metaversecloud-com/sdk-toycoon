@@ -26,7 +26,7 @@ export const getMaterialBin = async (credentials: Credentials, materialId: strin
     const material = ecosystemMaterials[materialId];
     if (!material) throw "Invalid material";
 
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "collecting materials", {
+    await requireBoothOrStart(credentials, visitorData, "collecting materials", {
       booths,
       worldData,
     });
@@ -47,7 +47,6 @@ export const getMaterialBin = async (credentials: Credentials, materialId: strin
     const { state } = getMaterialBinState(generationStartedAt, timerSeconds);
 
     return {
-      boothKeyAssetId,
       cap,
       generationStartedAt,
       material,

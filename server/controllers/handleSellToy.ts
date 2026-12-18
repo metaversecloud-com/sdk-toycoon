@@ -37,7 +37,7 @@ export const handleSellToy = async (req: Request, res: Response) => {
       initializeVisitorData(credentials),
       getBoothIndex(credentials),
     ]);
-    const { boothKeyAssetId } = await requireBoothOrStart(credentials, visitorData, "selling toys", {
+    await requireBoothOrStart(credentials, visitorData, "selling toys", {
       booths,
       worldData,
     });
@@ -79,7 +79,6 @@ export const handleSellToy = async (req: Request, res: Response) => {
       // Also pays any level-up bonus, updates the booth's level, and refreshes the leaderboard
       xpResult = await awardXp({
         amount: xpEarned,
-        boothKeyAssetId,
         credentials,
         saveLevelUpStats: false,
         visitor,

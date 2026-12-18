@@ -7,7 +7,6 @@ import { errorHandler } from "./errorHandler.js";
 import { modifyVisitorInventoryItem } from "./inventory/modifyVisitorInventoryItem.js";
 import { updateLeaderboardEntry } from "./leaderboard/updateLeaderboardEntry.js";
 import { standardizeError } from "./standardizeError.js";
-import { DroppedAsset } from "./topiaInit.js";
 import { toAnalytics } from "./trackAnalytics.js";
 
 // What awardXp (and awardBonusXp) return; the client applies it with applyXpResult
@@ -29,7 +28,7 @@ export const getLevelUpAnalytics = (credentials: Credentials, levelsGained: numb
 
 /**
  * Grants XP (collecting materials, finishing a toy, selling) and handles any level-up it causes: each level gained pays
- * its Toy Token bonus, the owner's booth shows the new level, and a toast celebrates it. Also refreshes the leaderboard.
+ * its Toy Token bonus and a toast celebrates it. Also refreshes the leaderboard.
  * The level before is worked out from the XP total *after* the grant, so two grants landing at once can't both pay the
  * same level's bonus. Everything after the XP grant is best-effort.
  * Pass saveLevelUpStats: false when the caller writes totalCoinsEarned and the level-up analytics (getLevelUpAnalytics)
@@ -37,7 +36,6 @@ export const getLevelUpAnalytics = (credentials: Credentials, levelsGained: numb
  */
 export const awardXp = async ({
   amount,
-  boothKeyAssetId,
   credentials,
   saveLevelUpStats = true,
   totalToysCrafted,
@@ -45,7 +43,6 @@ export const awardXp = async ({
   visitorData,
 }: {
   amount: number;
-  boothKeyAssetId?: string;
   credentials: Credentials;
   saveLevelUpStats?: boolean;
   totalToysCrafted?: number;
@@ -87,15 +84,6 @@ export const awardXp = async ({
         ).catch((error: any) =>
           errorHandler({ error, functionName: "awardXp", message: "Error saving level-up stats" }),
         );
-      }
-
-      // The booth shows its owner's level to visitors
-      if (boothKeyAssetId) {
-        DroppedAsset.create(boothKeyAssetId, urlSlug, { credentials: { ...credentials, assetId: boothKeyAssetId } })
-          .updateDataObject({ level }, {})
-          .catch((error: any) =>
-            errorHandler({ error, functionName: "awardXp", message: "Error updating booth level" }),
-          );
       }
 
       visitor

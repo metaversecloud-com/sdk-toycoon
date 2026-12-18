@@ -184,7 +184,6 @@ describe("routes", () => {
       serverTime: expect.any(Number),
       autoCollect: { unitsCollected: 2, xpEarned: 10, levelsGained: [] },
     });
-    expect(mockUtils.settleAutoCollect).toHaveBeenCalledWith(expect.objectContaining({ boothKeyAssetId: "key-mine" }));
     // None of the page-open work: no display read, no activity write, no badge progress or analytics
     expect(mockUtils.getBoothData).not.toHaveBeenCalled();
     expect(mockUtils.markBoothActive).not.toHaveBeenCalled();
@@ -399,7 +398,6 @@ describe("routes", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ ownsBoothInThisWorld: false, ownedBoothSceneDropId: null, boothCount: 2 });
-    expect(mockUtils.settleAutoCollect).toHaveBeenCalledWith(expect.objectContaining({ boothKeyAssetId: "" }));
     expect(mockUtils.markBoothActive).not.toHaveBeenCalled();
   });
 

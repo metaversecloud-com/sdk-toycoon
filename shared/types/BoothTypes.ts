@@ -5,14 +5,12 @@
 import { InventoryItemType } from "./InventoryItems.js";
 import { VisitorDataObjectType, VisitorInventoryType } from "./VisitorData.js";
 
-// Stored on the booth's key asset (uniqueName BOOTH_KEY_UNIQUE_NAME) data object — the source of truth for a booth
+// Stored on the booth's key asset (uniqueName BOOTH_KEY_UNIQUE_NAME) data object — the source of truth for who owns a
+// booth. The scene's id isn't stored: it comes from the clicked asset's credentials or the World data object's index.
 export interface BoothDataObjectType {
-  sceneDropId: string;
   ownerId: string | null; // profileId; null = unclaimed
-  ownerDisplayName: string | null;
+  ownerDisplayName: string | null; // shown on the display without fetching the owner
   claimDate: string | null; // ISO date
-  level: number;
-  badges: string[];
   lastInteractionTimestamp: number; // ms; drives the 14-day inactivity check
   claimCount: number; // increments on every claim; versions the claim lock so a stale read can't double-claim
 }
@@ -57,7 +55,7 @@ export interface TargetBoothType {
   isClaimed: boolean;
   isOwnedByVisitor: boolean;
   ownerDisplayName: string | null;
-  level: number;
+  level: number | null; // the owner's current level (from their XP); null when unclaimed or their XP couldn't be read
   claimDate: string | null;
   ownerStats: BoothOwnerStatsType | null; // only sent for someone else's claimed booth
 }

@@ -19,10 +19,10 @@ export const handleClearBooth = async (req: Request, res: Response) => {
     const booth = sceneDropId ? booths[sceneDropId] : undefined;
     if (!booth) return res.status(404).json({ success: false, message: "Display not found in this world." });
 
-    const { boothAsset, boothData } = await getBoothData(credentials, booth.keyAssetId, sceneDropId);
+    const { boothAsset, boothData } = await getBoothData(credentials, booth.keyAssetId);
     if (!boothData.ownerId) return res.json({ success: true, clearedSceneDropIds: [], failedSceneDropIds: [] });
 
-    await clearBooth({ boothAsset, boothData, credentials, world });
+    await clearBooth({ boothAsset, boothData, credentials, sceneDropId, world });
 
     // A booth just opened up, so the "all booths taken" alert no longer applies
     await world.updateDataObject({ boothsFullAlert: null });

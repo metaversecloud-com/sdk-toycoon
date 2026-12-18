@@ -24,16 +24,20 @@ export const clearBooth = async ({
   boothAsset,
   boothData,
   credentials,
+  sceneDropId,
   world,
 }: {
   boothAsset: DroppedAssetInterface;
   boothData: BoothDataObjectType;
   credentials: Credentials;
+  // The booth scene's id from the world's booth index. boothData.sceneDropId isn't used: it's written once when the
+  // booth's data object is first set up and can point at a different drop of the scene, whose assets aren't here.
+  sceneDropId: string;
   world: any;
 }): Promise<{ previousOwnerId: string | null }> => {
   try {
     const { profileId, urlSlug } = credentials;
-    const { ownerId: previousOwnerId, sceneDropId } = boothData;
+    const { ownerId: previousOwnerId } = boothData;
 
     if (previousOwnerId) {
       // profileId must be top-level: the SDK's data-object methods read it from there, not from credentials
@@ -72,8 +76,6 @@ export const clearBooth = async ({
         ownerId: null,
         ownerDisplayName: null,
         claimDate: null,
-        level: 1,
-        badges: [],
         lastInteractionTimestamp: 0,
       },
       { analytics: [{ analyticName: "boothsCleared", profileId, urlSlug, uniqueKey: sceneDropId }] },

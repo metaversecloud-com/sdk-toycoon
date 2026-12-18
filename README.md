@@ -335,16 +335,13 @@ Stores each player's progress. Defaults are in `DEFAULT_VISITOR_DATA` in [`serve
 
 #### Display key asset (`toycoon_booth`)
 
-The source of truth for a display:
+The source of truth for who owns a display. The display's scene id isn't stored here: it comes from the clicked asset's credentials or the World data object's `booths` index. The owner's level is worked out from their XP when the display is opened.
 
 ```ts
 {
-  sceneDropId: string;
   ownerId: string | null;            // profileId; null = open
-  ownerDisplayName: string | null;
+  ownerDisplayName: string | null;   // shown on the display without fetching the owner
   claimDate: string | null;          // ISO date
-  level: number;                     // owner's level, shown on the display
-  badges: string[];
   lastInteractionTimestamp: number;  // ms; drives the 14-day inactivity check
   claimCount: number;                // goes up on every claim so two players can't claim the same display at once
 }

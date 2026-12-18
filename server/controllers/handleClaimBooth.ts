@@ -76,8 +76,6 @@ export const handleClaimBooth = async (req: Request, res: Response) => {
         credentials,
         keyAssetId,
         sceneDropId,
-        level: visitorInventory.level,
-        badges: visitorData.badges,
         boothRequired: !allowsPlayWithoutBooth(worldData),
       }).catch((error) => {
         // A display deleted from the world since the index was built: try the next one (the index drops it on its

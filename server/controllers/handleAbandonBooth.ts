@@ -36,13 +36,13 @@ export const handleAbandonBooth = async (req: Request, res: Response) => {
     }
 
     // Re-read the booth itself (the index can be stale) so a player can only ever release a booth they still own
-    const { boothAsset, boothData } = await getBoothData(credentials, booths[sceneDropId].keyAssetId, sceneDropId);
+    const { boothAsset, boothData } = await getBoothData(credentials, booths[sceneDropId].keyAssetId);
     if (boothData.ownerId !== profileId) {
       await world.updateDataObject({ [`booths.${sceneDropId}.ownerId`]: boothData.ownerId ?? null });
       return res.status(404).json({ success: false, message: "You don't have a display in this world." });
     }
 
-    await clearBooth({ boothAsset, boothData, credentials, world });
+    await clearBooth({ boothAsset, boothData, credentials, sceneDropId, world });
 
     // A booth just opened up, so the "all booths taken" alert no longer applies
     world

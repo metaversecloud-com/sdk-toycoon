@@ -17,6 +17,7 @@ import {
 } from "@utils/index.js";
 import { DroppedAssetInterface } from "@rtsdk/topia";
 import { getTimerMultiplier, MAX_SHOPS_VISITED_TRACKED } from "@shared/constants/index.js";
+import { getLevelFromXp } from "@shared/levels.js";
 import { GameStateResponseType, TargetBoothType } from "@shared/types/BoothTypes.js";
 
 /**
@@ -46,8 +47,7 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     // The clicked display, and which display the player owns, checked against the display itself: one deleted or
     // cleared outside the app no longer counts as theirs, so they can claim another. When the clicked display may be
     // theirs, its read answers both.
-    const readTarget = () =>
-      targetEntry ? getBoothData(credentials, targetEntry.keyAssetId, sceneDropId) : Promise.resolve(null);
+    const readTarget = () => (targetEntry ? getBoothData(credentials, targetEntry.keyAssetId) : Promise.resolve(null));
     const confirmOwnership = (knownBooth?: { sceneDropId: string; ownerId: string | null } | null) =>
       confirmOwnedBooth({ booths: index.booths, credentials, knownBooth, visitor, visitorData, world });
     const targetMayBeOwn =
@@ -83,16 +83,19 @@ export const handleGetGameState = async (req: Request, res: Response) => {
     if (target) {
       const { boothAsset, boothData } = target;
       const isOwnedByVisitor = !!boothData.ownerId && boothData.ownerId === profileId;
+      const ownerStats =
+        boothData.ownerId && !isOwnedByVisitor ? await getBoothOwnerStats(credentials, boothData.ownerId) : null;
+      // The owner's current level: the visitor's own, or worked out from the XP already read for the owner's stats
+      const othersLevel = typeof ownerStats?.totalXp === "number" ? getLevelFromXp(ownerStats.totalXp) : null;
 
       targetBooth = {
         sceneDropId,
         isClaimed: !!boothData.ownerId,
         isOwnedByVisitor,
         ownerDisplayName: boothData.ownerDisplayName,
-        level: boothData.level,
+        level: isOwnedByVisitor ? visitorInventory.level : othersLevel,
         claimDate: boothData.claimDate,
-        ownerStats:
-          boothData.ownerId && !isOwnedByVisitor ? await getBoothOwnerStats(credentials, boothData.ownerId) : null,
+        ownerStats,
       };
 
       if (isOwnedByVisitor) {

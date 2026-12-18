@@ -5,13 +5,10 @@ import { VisitorDataObjectType } from "@shared/types/VisitorData.js";
 export const BOOTH_KEY_UNIQUE_NAME = "toycoon_booth";
 
 // What an unclaimed display's key asset stores (written the first time the display is read, see getBoothData)
-export const getDefaultBoothData = (sceneDropId: string): BoothDataObjectType => ({
-  sceneDropId,
+export const getDefaultBoothData = (): BoothDataObjectType => ({
   ownerId: null,
   ownerDisplayName: null,
   claimDate: null,
-  level: 1,
-  badges: [],
   lastInteractionTimestamp: 0,
   claimCount: 0,
 });

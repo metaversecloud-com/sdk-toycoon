@@ -82,6 +82,7 @@ export const BoothView = ({ booth }: { booth: TargetBoothType }) => {
   const title = !isClaimed ? "Open Display" : isOwnedByVisitor ? "Your Display" : `${ownerDisplayName}'s Display`;
   const claimedOn = claimDate ? new Date(claimDate).toLocaleDateString() : null;
   const isOthersDisplay = isClaimed && !isOwnedByVisitor;
+  const levelText = level ? `Level ${level}` : "";
 
   // About someone else's display: the owner's lifetime stats (any that couldn't be read are left out) and when they
   // claimed it. One row each, so it fits a narrow drawer.
@@ -100,9 +101,9 @@ export const BoothView = ({ booth }: { booth: TargetBoothType }) => {
         <h2 className="tc-sign">{title}</h2>
         <p className="tc-hint">
           {isOthersDisplay
-            ? `Level ${level}`
+            ? levelText
             : isClaimed
-              ? `Level ${level}${claimedOn ? ` · Claimed ${claimedOn}` : ""}`
+              ? [levelText, claimedOn && `Claimed ${claimedOn}`].filter(Boolean).join(" · ")
               : ownsBoothInThisWorld
                 ? "You already have a display in this world."
                 : "Claim it to show off the toys you make!"}

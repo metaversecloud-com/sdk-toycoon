@@ -7,7 +7,7 @@ import { DroppedAsset } from "../topiaInit.js";
 /**
  * Fetches a booth's key asset and its data object, initializing default BoothData if it has never been set up
  */
-export const getBoothData = async (credentials: Credentials, keyAssetId: string, sceneDropId: string) => {
+export const getBoothData = async (credentials: Credentials, keyAssetId: string) => {
   try {
     const { urlSlug } = credentials;
 
@@ -18,8 +18,9 @@ export const getBoothData = async (credentials: Credentials, keyAssetId: string,
 
     let boothData = (await boothAsset.fetchDataObject()) as BoothDataObjectType | null;
 
-    if (!boothData?.sceneDropId) {
-      boothData = getDefaultBoothData(sceneDropId);
+    // claimCount is set on every booth from its first read on, so a booth without one has never been set up
+    if (typeof boothData?.claimCount !== "number") {
+      boothData = getDefaultBoothData();
       const lockId = `${keyAssetId}-${Math.floor(Date.now() / 60000) * 60000}`;
       await boothAsset
         .setDataObject(boothData, { lock: { lockId, releaseLock: true } })

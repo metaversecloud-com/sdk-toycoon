@@ -12,21 +12,17 @@ export const claimBooth = async ({
   credentials,
   keyAssetId,
   sceneDropId,
-  level,
-  badges,
   boothRequired,
 }: {
   credentials: Credentials;
   keyAssetId: string;
-  sceneDropId: string;
-  level: number;
-  badges: string[];
+  sceneDropId: string; // only for logging
   boothRequired: boolean; // false when the world lets players play without a display (allowPlayWithoutBooth)
 }): Promise<{ status: "claimed" } | { status: "taken"; ownerId: string } | { status: "locked" }> => {
   try {
     const { displayName, profileId, urlSlug } = credentials;
 
-    const { boothAsset, boothData } = await getBoothData(credentials, keyAssetId, sceneDropId);
+    const { boothAsset, boothData } = await getBoothData(credentials, keyAssetId);
     if (boothData.ownerId) return { status: "taken", ownerId: boothData.ownerId };
 
     const claimCount = boothData.claimCount || 0;
@@ -37,8 +33,6 @@ export const claimBooth = async ({
           ownerId: profileId,
           ownerDisplayName: displayName,
           claimDate: new Date().toISOString(),
-          level,
-          badges,
           lastInteractionTimestamp: Date.now(),
           claimCount: claimCount + 1,
         },

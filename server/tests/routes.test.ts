@@ -88,9 +88,9 @@ const setUpWorld = () => {
   mockUtils.settleAutoCollect.mockResolvedValue(null);
   mockUtils.getBoothData.mockResolvedValue({
     boothAsset: {},
-    boothData: { ownerId: "profile-other", ownerDisplayName: "Other", level: 2, claimDate: 123 },
+    boothData: { ownerId: "profile-other", ownerDisplayName: "Other", claimDate: 123 },
   });
-  mockUtils.getBoothOwnerStats.mockResolvedValue({ toysCrafted: 4 });
+  mockUtils.getBoothOwnerStats.mockResolvedValue({ toysCrafted: 4, totalXp: 150 });
   mockUtils.getOpenAnalytics.mockReturnValue([{ name: "appOpens" }]);
 
   return { booths, visitor, visitorData, visitorInventory };
@@ -128,9 +128,9 @@ describe("routes", () => {
         isClaimed: true,
         isOwnedByVisitor: false,
         ownerDisplayName: "Other",
-        level: 2,
+        level: 2, // from the owner's 150 XP, not anything stored on the booth
         claimDate: 123,
-        ownerStats: { toysCrafted: 4 },
+        ownerStats: { toysCrafted: 4, totalXp: 150 },
       },
       boothCount: 3,
       availableBoothCount: 1,
@@ -142,7 +142,7 @@ describe("routes", () => {
 
     const credentials = mockUtils.initializeVisitorData.mock.calls[0][0];
     expect(credentials).toMatchObject({ profileId: "profile-me", urlSlug: "my-world", visitorId: 1 });
-    expect(mockUtils.getBoothData).toHaveBeenCalledWith(credentials, "key-theirs", "booth-theirs");
+    expect(mockUtils.getBoothData).toHaveBeenCalledWith(credentials, "key-theirs");
     expect(mockUtils.getBoothOwnerStats).toHaveBeenCalledWith(credentials, "profile-other");
 
     // Opening the app counts as activity on the visitor's own booth (the clicked booth is someone else's, so no stored

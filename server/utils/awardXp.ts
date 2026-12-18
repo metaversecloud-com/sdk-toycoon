@@ -84,23 +84,31 @@ export const awardXp = async ({
           levelUpTokens
             ? visitor.incrementDataObjectValue("totalCoinsEarned", levelUpTokens, { analytics })
             : visitor.updateDataObject({}, { analytics })
-        ).catch((error: any) => errorHandler({ error, functionName: "awardXp", message: "Error saving level-up stats" }));
+        ).catch((error: any) =>
+          errorHandler({ error, functionName: "awardXp", message: "Error saving level-up stats" }),
+        );
       }
 
       // The booth shows its owner's level to visitors
       if (boothKeyAssetId) {
         DroppedAsset.create(boothKeyAssetId, urlSlug, { credentials: { ...credentials, assetId: boothKeyAssetId } })
           .updateDataObject({ level }, {})
-          .catch((error: any) => errorHandler({ error, functionName: "awardXp", message: "Error updating booth level" }));
+          .catch((error: any) =>
+            errorHandler({ error, functionName: "awardXp", message: "Error updating booth level" }),
+          );
       }
 
       visitor
         .fireToast({
           groupId: "toycoon-level-up",
           title: `Level ${level}!`,
-          text: levelUpTokens ? `You earned ${levelUpTokens} bonus Toy Tokens and unlocked new toys.` : "You unlocked new toys.",
+          text: levelUpTokens
+            ? `You earned ${levelUpTokens} bonus Toy Tokens and unlocked new toys.`
+            : "You unlocked new toys.",
         })
-        .catch((error: any) => errorHandler({ error, functionName: "awardXp", message: "Error firing level-up toast" }));
+        .catch((error: any) =>
+          errorHandler({ error, functionName: "awardXp", message: "Error firing level-up toast" }),
+        );
 
       visitor
         .triggerParticle({ name: "firework2_gold", duration: 3 })

@@ -40,8 +40,14 @@ const describe = (booster: BoosterConfigType) => {
 };
 
 export const Boosters = () => {
-  const { allowPlayWithoutBooth, ecosystemBoosters, hasStartedInThisWorld, ownsBoothInThisWorld, visitorData, visitorInventory } =
-    useContext(GlobalStateContext);
+  const {
+    allowPlayWithoutBooth,
+    ecosystemBoosters,
+    hasStartedInThisWorld,
+    ownsBoothInThisWorld,
+    visitorData,
+    visitorInventory,
+  } = useContext(GlobalStateContext);
 
   // ----- Page state -----
   const { isLoading, refresh } = useGameState("boosters");

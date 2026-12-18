@@ -66,9 +66,7 @@ export const handleCollectToy = async (req: Request, res: Response) => {
     const claimed = await claimActionLock({
       action: `collect_toy_${recipe.id}`,
       alsoWrite: { [timerPath]: null, totalToysCrafted, [typePath]: previousTypeCount + 1, recentCraftTimes },
-      analytics: toAnalytics(credentials, [
-        { name: `toysCrafted-${recipe.id}` },
-      ]),
+      analytics: toAnalytics(credentials, [{ name: `toysCrafted-${recipe.id}` }]),
       profileId,
       visitor,
       visitorData,

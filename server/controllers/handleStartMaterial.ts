@@ -21,7 +21,7 @@ export const handleStartMaterial = async (req: Request, res: Response) => {
     // ----- Speed-Up booster: back-date the start so the wait is shorter -----
     const now = Date.now();
     const speedUp = getActiveBooster(visitorData.activeBoosters, "material_speed", now);
-    const multiplier = speedUp ? (BOOSTERS.material_speed.timeMultiplier ?? 1) : 1;
+    const multiplier = speedUp ? BOOSTERS.material_speed.timeMultiplier ?? 1 : 1;
     const generationStartedAt = getBackdatedStart(now, timerSeconds, multiplier); // uses the world's scaled time
 
     // Dot-path so other materials' bins are untouched

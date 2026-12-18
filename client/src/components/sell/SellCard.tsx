@@ -58,10 +58,10 @@ export const SellCard = ({
           {toyItem?.icon ? <img src={toyItem.icon} alt="" /> : PLACEHOLDER_TOY_EMOJI[recipe.id]}
         </span>
         <div className="grid">
-        <h3 id={`${id}-title`} className="tc-recipe__title">
-          {name}
-        </h3>
-        {!canSell && <p className="tc-recipe__blocked">{reason}</p>}
+          <h3 id={`${id}-title`} className="tc-recipe__title">
+            {name}
+          </h3>
+          {!canSell && <p className="tc-recipe__blocked">{reason}</p>}
         </div>
         {canSell && (
           <p className="tc-sell-card__payout" aria-live="polite">

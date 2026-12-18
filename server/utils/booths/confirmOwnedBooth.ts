@@ -113,7 +113,9 @@ export const confirmOwnedBooth = async ({
     booths[sceneDropId] = { ...booths[sceneDropId], ownerId };
     world
       .updateDataObject({ [`booths.${sceneDropId}.ownerId`]: ownerId })
-      .catch((error: any) => console.warn(`[booths] Unable to correct display ${sceneDropId}'s owner in the index`, error));
+      .catch((error: any) =>
+        console.warn(`[booths] Unable to correct display ${sceneDropId}'s owner in the index`, error),
+      );
   }
 
   if (ownerId === profileId) return { booths, ownedBoothSceneDropId: sceneDropId };

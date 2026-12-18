@@ -1,3 +1,4 @@
+import { errorHandler, World } from "@utils/index.js";
 import { Credentials } from "../../types/index.js";
 import { standardizeError } from "../standardizeError.js";
 import { getBoothData } from "./getBoothData.js";
@@ -51,6 +52,14 @@ export const claimBooth = async ({
     } catch (error) {
       console.warn(`Unable to acquire claim lock for booth ${sceneDropId}; another visitor may be claiming it`, error);
       return { status: "locked" };
+    }
+
+    if (boothAsset.position) {
+      World.create(urlSlug, { credentials })
+        .triggerParticle({ name: "classicConfetti_explosion", duration: 3, position: boothAsset.position })
+        .catch((error: any) =>
+          errorHandler({ error, functionName: "handlePlaceDecoration", message: "Error triggering particle effect" }),
+        );
     }
 
     return { status: "claimed" };

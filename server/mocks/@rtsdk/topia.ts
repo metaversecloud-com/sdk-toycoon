@@ -1,3 +1,5 @@
+// Jest stand-in for the Topia SDK (jest.config.ts maps @rtsdk/topia here), so tests never call the real API.
+// Tests mock the factories' methods they need; __mock lets a test check what World.create was called with.
 export const fireToast = jest.fn().mockResolvedValue({ success: true });
 
 export class Topia {
@@ -9,6 +11,10 @@ export class AssetFactory {
 }
 
 export class DroppedAssetFactory {
+  constructor(_topia: any) {}
+}
+
+export class EcosystemFactory {
   constructor(_topia: any) {}
 }
 
@@ -26,6 +32,10 @@ export class WorldFactory {
     (__mock as any).lastWorldCreateArgs = { slug, opts };
     return { fireToast };
   }
+}
+
+export class WorldActivityFactory {
+  constructor(_topia: any) {}
 }
 
 export const __mock = {
